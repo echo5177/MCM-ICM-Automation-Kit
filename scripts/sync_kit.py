@@ -23,7 +23,9 @@ SOURCE_KIT = TEMPLATE_ROOT / KIT_NAME
 # Kit subtrees that are pure, reusable code: replaced wholesale on sync.
 CODE_DIRS = ("mcm_workflow_kit", "nodes", "docs", "scripts")
 # Kit files that are pure code/docs: overwritten on sync.
-CODE_FILES = ("run_workflow.py", "README.md")
+CODE_FILES = ("run_workflow.py", "import_flowchart.py", "README.md")
+# Companion scripts outside MCM_Workflow_Automation_Kit/ that gates reference directly.
+ROOT_HELPER_SCRIPTS = ("scripts/build_ai_report.py",)
 # Project-owned, never overwritten unless explicitly forced.
 CONFIG_FILE = "workflow_config.json"
 
@@ -60,6 +62,16 @@ def sync(target_root: Path, dry_run: bool = False, force_config: bool = False) -
         if not dry_run:
             target_kit.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, target_kit / name)
+
+    for rel_script in ROOT_HELPER_SCRIPTS:
+        src = TEMPLATE_ROOT / rel_script
+        if not src.is_file():
+            continue
+        dst = target_root / rel_script
+        actions.append(f"copy helper  {rel_script}")
+        if not dry_run:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
 
     dst_config = target_kit / CONFIG_FILE
     if force_config or not dst_config.exists():

@@ -26,12 +26,13 @@
 \usepackage{newtxtext}
 \usepackage{amsmath,amsthm}   % load amsmath BEFORE newtxmath; do NOT load amssymb (\Bbbk clash)
 \usepackage{newtxmath}        % must come after amsmath
-\usepackage[pdftex]{graphicx}
+\usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{booktabs}
 \usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
 \usepackage{caption}
-\usepackage[hidelinks]{hyperref}   % hidelinks => no colored link boxes in the PDF
+\usepackage[hidelinks,pdfauthor={},pdftitle={},pdfcreator={}]{hyperref}   % no link boxes or /Author metadata
 
 % Captions: below floats, small font, bold label, width-limited (not full text width).
 \captionsetup{font=small,labelfont=bf,width=0.86\textwidth}
@@ -59,7 +60,7 @@
 \vspace*{-16ex}
 \centerline{\begin{tabular}{*3{c}}
     \parbox[t]{0.3\linewidth}{\begin{center}\textbf{Problem Chosen}\\ \Large \textcolor{red}{\Problem}\end{center}}
-    & \parbox[t]{0.3\linewidth}{\begin{center}\textbf{2026\\ MCM/ICM\\ Summary Sheet}\end{center}}
+    & \parbox[t]{0.3\linewidth}{\begin{center}\textbf{2027\\ MCM/ICM\\ Summary Sheet}\end{center}}
     & \parbox[t]{0.3\linewidth}{\begin{center}\textbf{Team Control Number}\\ \Large \textcolor{red}{\Team}\end{center}} \\
     \hline
 \end{tabular}}
@@ -82,12 +83,15 @@ that follows. Close with one limitation.]
 \noindent\textbf{Keywords:} [keyword; keyword; keyword]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Keep physical page numbering continuous from page 1 (the Summary Sheet counts toward
+% COMAP's 25-page limit; resetting the counter after the ToC hides 2 pages and caused
+% 3 of 26 O papers in 2026 to overrun to 26 pages). Every page after page 1 carries
+% both the team control number and its page number in the header.
 \clearpage
 \pagestyle{fancy}
+\rhead{Page \thepage\ }
 \tableofcontents
 \newpage
-\setcounter{page}{1}
-\rhead{Page \thepage\ }
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 % Keep everything before the first task short: in 107 O papers the first model section

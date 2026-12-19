@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import shutil
 from pathlib import Path
 
@@ -82,6 +83,7 @@ def scaffold(target: Path, problem_letter: str | None, force: bool, year: int | 
 
     # 4) Starter paper (official template + layout lessons baked in).
     paper_tex = (TEMPLATE_ROOT / "templates" / "paper_main.template.tex").read_text(encoding="utf-8")
+    paper_tex = re.sub(r"\b20\d\d\\\\ MCM/ICM", rf"{year}\\\\ MCM/ICM", paper_tex, count=1)
     if problem_letter:
         paper_tex = paper_tex.replace(
             r"\newcommand{\Problem}{ABCDEF}",

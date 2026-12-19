@@ -34,12 +34,16 @@ def read_png_dimensions(path: str | Path) -> tuple[int, int] | None:
     return int(width), int(height)
 
 
+def _norm_rel(path_text: str) -> str:
+    return path_text.strip().replace("\\", "/").removeprefix("./")
+
+
 def _read_manifest(path: Path) -> dict[str, dict[str, str]]:
     if not path.exists():
         return {}
-    with path.open("r", encoding="utf-8", newline="") as handle:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
         rows = csv.DictReader(handle)
-        return {row.get("figure_id", ""): row for row in rows}
+        return {(row.get("figure_id") or "").strip(): row for row in rows}
 
 
 def _check_file(path: Path, label: str, messages: list[CheckMessage]) -> bool:
@@ -77,7 +81,7 @@ def check_user_diagram(root: Path, source: dict[str, Any],
     row = manifest.get(figure_id)
     if row is None:
         messages.append(CheckMessage("fail", f"Diagram figure not in manifest: {figure_id}"))
-    elif row.get("path", "") != pdf_rel:
+    elif _norm_rel(row.get("path", "")) != _norm_rel(pdf_rel):
         messages.append(CheckMessage(
             "fail", f"Manifest path mismatch for {figure_id}: {row.get('path', '')} != {pdf_rel}."))
     receipt_path = user_receipt_path(root, source)
@@ -156,7 +160,7 @@ def run_diagram_checks(
         else:
             manifest_path = manifest_row.get("path", "")
             manifest_source = manifest_row.get("source_script", "")
-            if manifest_path != png_rel:
+            if _norm_rel(manifest_path) != _norm_rel(png_rel):
                 messages.append(
                     CheckMessage(
                         "fail",

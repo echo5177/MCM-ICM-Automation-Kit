@@ -37,7 +37,7 @@ from typing import Any
 from .config import WorkflowConfig, resolve_project_path
 from .pdf_text import page_texts
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
-from .submission_checker import ai_report_start, references_start
+from .submission_checker import AI_REPORT_HEADING_RE, ai_report_start, references_start
 
 
 REQUIRED_COLUMNS = ("tool", "version", "purpose", "used_for", "verified_by")
@@ -70,15 +70,31 @@ def read_log(path: Path) -> tuple[list[dict[str, str]], list[str]]:
 
 
 def name_tokens(tool: str) -> list[str]:
-    """The words that identify a tool: 'Anthropic Claude Code' -> ['claude']."""
-    words = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z0-9]{2,}", tool)]
+    """The words that identify a tool: 'Anthropic Claude Code' -> ['claude'], 'OpenAI o3' -> ['o3']."""
+    raw = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z0-9-]{1,}", tool)]
+    words: list[str] = []
+    for token in raw:
+        if len(token) >= 3 or any(ch.isdigit() for ch in token):
+            words.append(token)
     distinctive = [w for w in words if w not in VENDOR_WORDS]
     return distinctive or words
 
 
 def named_in(tool: str, text: str) -> bool:
-    lowered = text.lower()
-    return any(token in lowered for token in name_tokens(tool))
+    """Match identifying tokens on alphanumeric boundaries so 'DeepL' never hits 'deeply'."""
+    for token in name_tokens(tool):
+        if re.search(rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])", text, re.I):
+            return True
+    return False
+
+
+def _split_refs_and_ai_on_page(page: str) -> tuple[str, str]:
+    """Split a page where the AI report starts below the References."""
+    lines = page.splitlines()
+    for idx, line in enumerate(lines):
+        if AI_REPORT_HEADING_RE.match(line):
+            return "\n".join(lines[:idx]), "\n".join(lines[idx:])
+    return "", page
 
 
 def run_ai_use_checks(project_root: str | Path, config: WorkflowConfig) -> AIUseResult:
@@ -133,9 +149,14 @@ def run_ai_use_checks(project_root: str | Path, config: WorkflowConfig) -> AIUse
                 config, f"The log lists {len(tools)} AI tool(s) and the paper has no 'Report on Use "
                         f"of AI' after its references."))
         else:
-            report_text = "\n".join(pages[ai_start - 1:])
             refs = references_start(pages)
-            reference_text = "\n".join(pages[refs - 1:ai_start - 1]) if refs and refs < ai_start else ""
+            if refs and refs == ai_start:
+                refs_tail, ai_head = _split_refs_and_ai_on_page(pages[ai_start - 1])
+                reference_text = refs_tail
+                report_text = "\n".join([ai_head, *pages[ai_start:]])
+            else:
+                report_text = "\n".join(pages[ai_start - 1:])
+                reference_text = "\n".join(pages[refs - 1:ai_start - 1]) if refs and refs < ai_start else ""
             for name, entry in tools.items():
                 entry["in_report"] = "yes" if named_in(name, report_text) else "no"
                 if entry["in_report"] == "no":

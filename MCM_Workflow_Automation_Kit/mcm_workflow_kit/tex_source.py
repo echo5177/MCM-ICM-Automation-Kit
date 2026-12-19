@@ -23,7 +23,7 @@ from pathlib import Path
 import re
 
 
-COMMENT_RE = re.compile(r"(?<!\\)%.*")
+COMMENT_RE = re.compile(r"(?<!\\)((?:\\\\)*)%.*")
 INPUT_RE = re.compile(r"\\(?:input|include)\s*\{([^{}]+)\}")
 COMMAND_START_RE = re.compile(
     r"\\(?:newcommand|renewcommand|providecommand)\*?\s*"
@@ -73,7 +73,7 @@ def _expand_inputs(path: Path, main_dir: Path, root: Path, stack: tuple[Path, ..
     resolved = path.resolve()
     if resolved in stack or not resolved.is_file() or not _inside(resolved, root):
         return ""
-    text = COMMENT_RE.sub("", resolved.read_text(encoding="utf-8", errors="replace"))
+    text = COMMENT_RE.sub(r"\1", resolved.read_text(encoding="utf-8", errors="replace"))
 
     def replace(match: re.Match[str]) -> str:
         for candidate in _candidates(match.group(1).strip(), main_dir, resolved.parent):

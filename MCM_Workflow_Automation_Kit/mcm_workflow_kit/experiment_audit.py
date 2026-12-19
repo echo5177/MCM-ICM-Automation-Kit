@@ -35,8 +35,10 @@ from __future__ import annotations
 
 import ast
 from dataclasses import dataclass, field
+import io
 from pathlib import Path
 import re
+import tokenize
 from typing import Any
 
 from .config import WorkflowConfig, resolve_project_path
@@ -47,10 +49,12 @@ from .reporting import CheckMessage, status_from_messages, write_markdown_report
 RANDOM_USE_RE = re.compile(
     r"\b(?:np|numpy)\.random\.\w+|\brandom\.\w+|\btorch\.(?:rand|randn|randint)\w*"
 )
-# Anything that pins the stream. `default_rng()` only counts when given an argument.
+# Anything that pins the stream. `default_rng()` only counts when given an argument;
+# `random_state=None` does NOT pin the seed.
 SEED_RE = re.compile(
     r"\b(?:np|numpy)\.random\.seed\s*\(|\brandom\.seed\s*\(|\btorch\.manual_seed\s*\(|"
-    r"\bdefault_rng\s*\(\s*[^)\s]|\bRandomState\s*\(\s*[^)\s]|\brandom_state\s*="
+    r"\bdefault_rng\s*\(\s*(?!None\b)[^)\s]|\bRandomState\s*\(\s*(?!None\b)[^)\s]|"
+    r"\brandom_state\s*=\s*(?!None\b)[^,\)\s]"
 )
 
 # Distinctive strings that betray a figure built on someone else's template.
@@ -116,13 +120,67 @@ def _target_names(target: ast.expr) -> list[str]:
     return []
 
 
+def _sweep_bound_names(iter_node: ast.expr) -> set[str]:
+    """Variables passed as bounds to range(), np.linspace(), or np.arange()."""
+    if not isinstance(iter_node, ast.Call):
+        return set()
+    func = iter_node.func
+    is_range = isinstance(func, ast.Name) and func.id == "range"
+    is_np_sweep = (
+        isinstance(func, ast.Attribute)
+        and func.attr in {"linspace", "arange", "logspace"}
+    )
+    if not (is_range or is_np_sweep):
+        return set()
+    bounds: set[str] = set()
+    for arg in iter_node.args[:2 if is_np_sweep else len(iter_node.args)]:
+        bounds |= _loads_in(arg)
+    return bounds
+
+
+def _denominator_only_loads(statements: list[ast.stmt], names: set[str]) -> set[str]:
+    """Bound variables that appear in the loop body ONLY as denominators (e.g. `total += x / n_trials`)."""
+    benign: set[str] = set()
+    for target in names:
+        occurrences = 0
+        denom_uses = 0
+        for stmt in statements:
+            for parent in ast.walk(stmt):
+                if (
+                    isinstance(parent, ast.BinOp)
+                    and isinstance(parent.op, (ast.Div, ast.FloorDiv))
+                    and isinstance(parent.right, ast.Name)
+                    and parent.right.id == target
+                ):
+                    denom_uses += 1
+            for child in ast.walk(stmt):
+                if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Load) and child.id == target:
+                    occurrences += 1
+        if occurrences > 0 and occurrences == denom_uses:
+            benign.add(target)
+    return benign
+
+
+def _strip_comments_python(source: str) -> str:
+    """Remove Python comments without corrupting '#' inside string literals."""
+    try:
+        tokens = tokenize.generate_tokens(io.StringIO(source).readline)
+        return "".join(
+            tok.string if tok.type != tokenize.COMMENT else ""
+            for tok in tokens
+        )
+    except (tokenize.TokenError, IndentationError):
+        return re.sub(r"#.*", "", source)
+
+
 def audit_parameter_sweeps(source: str, display_path: str) -> list[CheckMessage]:
     """Flag loops that iterate without using the loop variable.
 
     The `fail` case is the specific award-paper bug: the loop variable is never
-    read, but a variable from the loop's own `range()` bounds *is* read in the
-    body -- i.e. the body uses the sweep's upper bound where it meant to use the
-    index, so every iteration computes the same thing.
+    read, but a variable from its own `range()` / `linspace()` / `arange()` bounds
+    *is* read in the body (other than solely as a normalizing denominator like
+    `x / n_trials`) -- i.e. the body uses the sweep's bound where it meant to use
+    the loop index, so every iteration computes the same thing.
     """
     messages: list[CheckMessage] = []
     try:
@@ -147,13 +205,10 @@ def audit_parameter_sweeps(source: str, display_path: str) -> list[CheckMessage]
         if not unused:
             continue
 
-        bound_names: set[str] = set()
-        if isinstance(node.iter, ast.Call) and isinstance(node.iter.func, ast.Name):
-            if node.iter.func.id == "range":
-                for arg in node.iter.args:
-                    bound_names |= _loads_in(arg)
-
-        leaked = sorted(bound_names & body_loads)
+        bound_names = _sweep_bound_names(node.iter)
+        leaked_set = bound_names & body_loads
+        benign = _denominator_only_loads(node.body, leaked_set)
+        leaked = sorted(leaked_set - benign)
         line = getattr(node, "lineno", 0)
         if leaked:
             messages.append(
@@ -181,7 +236,7 @@ def audit_parameter_sweeps(source: str, display_path: str) -> list[CheckMessage]
 
 def audit_random_seeds(source: str, display_path: str) -> list[CheckMessage]:
     """Flag stochastic scripts that pin no seed, so results cannot be reproduced."""
-    stripped = re.sub(r"#.*", "", source)
+    stripped = _strip_comments_python(source)
     if not RANDOM_USE_RE.search(stripped):
         return []
     if SEED_RE.search(stripped):

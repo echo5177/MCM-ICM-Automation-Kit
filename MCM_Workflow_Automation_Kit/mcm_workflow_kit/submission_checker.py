@@ -58,8 +58,29 @@ PAGE_HEADER_LINE_RE = re.compile(r"^\s*(?:Team\b|Page\s+\d|Control\s*Number|\d{7
 REFERENCES_RE = re.compile(r"(?m)^\s*(?:\d+\s*\.?\s*)?(?:References|Bibliography|Reference List)\s*$", re.I)
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z][\w.]*")
 SCHOOL_RE = re.compile(r"\b(?:University|College|Institute of Technology|Polytechnic)\b")
-DOCCLASS_RE = re.compile(r"\\documentclass\s*\[([^\]]*)\]")
+DOCCLASS_RE = re.compile(r"\\documentclass\s*(?:\[([^\]]*)\])?\s*\{([^}]+)\}")
 FONTSIZE_RE = re.compile(r"\\fontsize\s*\{\s*(\d+(?:\.\d+)?)\s*(?:pt)?\s*\}")
+ASCII_TERM_RE = re.compile(r"^[A-Za-z0-9 ._'-]+$")
+SUMMARY_HEAD_RE = re.compile(r"^\s*(?:Summary|Abstract)\s*$", re.I)
+
+
+def _term_in_text(term: str, text: str) -> bool:
+    """Match Latin/ASCII anonymity terms on word boundaries so 'Li' does not hit 'linear'."""
+    cleaned = term.strip()
+    if not cleaned:
+        return False
+    if ASCII_TERM_RE.match(cleaned):
+        return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(cleaned)}(?![A-Za-z0-9])", text, re.I))
+    return cleaned.lower() in text.lower()
+
+
+def _page1_header_region(page: str) -> str:
+    """Header / title / author area on page 1 above the Summary body (avoids problem-topic prose)."""
+    lines = [ln for ln in page.splitlines() if ln.strip()]
+    for idx, ln in enumerate(lines):
+        if SUMMARY_HEAD_RE.match(ln):
+            return "\n".join(lines[:idx])
+    return "\n".join(lines[:10])
 
 
 @dataclass(frozen=True)
@@ -188,6 +209,15 @@ def check_control_numbers(pages: list[str], tex: str, config: WorkflowConfig,
             f"numbers in one PDF read as a spliced or borrowed document; the 2026 ProbA "
             f"entry was submitted this way.",
         ))
+    # Also check the AI report pages' headers: a mismatched control number there is still a splice defect.
+    ai_pages = pages[counted:]
+    ai_header = header_control_number(ai_pages) if ai_pages else ""
+    if ai_header and ai_header != summary:
+        messages.append(CheckMessage(
+            "fail",
+            f"The Summary Sheet says {summary} but the AI report header says {ai_header}. "
+            f"Keep one team control number across every page of the PDF.",
+        ))
     missing = [index + 2 for index, page in enumerate(body) if summary not in page]
     if header and header != summary:
         missing = []          # already reported as the mismatch; the pages carry the other number
@@ -252,30 +282,33 @@ def check_anonymity(pages: list[str], meta: dict[str, str], config: WorkflowConf
     messages: list[CheckMessage] = []
     text = "\n".join(pages)
     for term in (t.strip() for t in config.anonymity_terms):
-        if term and term.lower() in text.lower():
+        if term and _term_in_text(term, text):
             messages.append(CheckMessage(
                 "fail", f"Identifying term '{term}' appears in the paper. Only the control number "
                         f"may identify the team."))
     for key in ("Author", "Title", "Subject", "Keywords"):
         value = meta.get(key, "")
-        if value and any(t.strip() and t.strip().lower() in value.lower() for t in config.anonymity_terms):
+        if value and any(t.strip() and _term_in_text(t, value) for t in config.anonymity_terms):
             messages.append(CheckMessage("fail", f"PDF property {key}='{value}' identifies the team."))
     if meta.get("Author"):
         messages.append(CheckMessage(
             "warn", f"PDF Author is set ('{meta['Author']}'). Clear it (\\hypersetup{{pdfauthor={{}}}}); "
                     f"Word and some LaTeX setups write the account name there."))
-    # Built-in patterns only where a legitimate paper never has them: the Summary Sheet and the
-    # top two lines of each page (the running header). 0 of 113 O papers (2020+) hit there.
-    # Footers are left out: pdftotext can put body text or reference entries in a page's last
-    # lines, and 8 of those 113 papers cite a university there.
+    # Built-in patterns only where a legitimate paper never has them: e-mail anywhere on page 1
+    # or in page headers, and school names in page headers or the page-1 header/title block above
+    # Summary (not Summary prose, which may legitimately discuss universities/colleges when the
+    # problem itself is about higher education).
     exposed = []
     for index, page in enumerate(pages):
         lines = [ln for ln in page.splitlines() if ln.strip()]
-        region = page if index == 0 else "\n".join(lines[:2])
-        for pattern, label in ((EMAIL_RE, "e-mail"), (SCHOOL_RE, "school name")):
-            match = pattern.search(region)
-            if match:
-                exposed.append(f"page {index + 1}: {label} '{match.group(0)}'")
+        header_region = _page1_header_region(page) if index == 0 else "\n".join(lines[:2])
+        email_region = page if index == 0 else header_region
+        email_match = EMAIL_RE.search(email_region)
+        if email_match:
+            exposed.append(f"page {index + 1}: e-mail '{email_match.group(0)}'")
+        school_match = SCHOOL_RE.search(header_region)
+        if school_match:
+            exposed.append(f"page {index + 1}: school name '{school_match.group(0)}'")
     if exposed:
         messages.append(CheckMessage(
             "fail", "Identifying details on the Summary Sheet or in a page header: "
@@ -283,20 +316,39 @@ def check_anonymity(pages: list[str], meta: dict[str, str], config: WorkflowConf
     return messages
 
 
-def check_font_size(tex: str) -> list[CheckMessage]:
+def check_font_size(tex: str, pdf: Path | None = None) -> list[CheckMessage]:
     messages: list[CheckMessage] = []
     match = DOCCLASS_RE.search(tex)
     if match:
-        sizes = [int(s) for s in re.findall(r"(\d+)\s*pt", match.group(1))]
+        options = match.group(1) or ""
+        doc_class = match.group(2).strip().lower()
+        sizes = [int(s) for s in re.findall(r"(\d+)\s*pt", options)]
         if sizes and min(sizes) < 12:
             messages.append(CheckMessage(
                 "fail", f"\\documentclass uses {min(sizes)}pt. COMAP requires a font of at least "
                         f"12-point type."))
+        elif not sizes and doc_class in {"article", "report", "book", "proc", "mcmthesis"}:
+            messages.append(CheckMessage(
+                "fail", f"\\documentclass{{{doc_class}}} omits a point-size option and defaults to "
+                        f"10pt. COMAP requires at least 12-point type (\\documentclass[12pt]{{{doc_class}}})."))
     preamble = tex.split("\\begin{document}")[0]
     small = [float(s) for s in FONTSIZE_RE.findall(preamble) if float(s) < 12]
     if small:
         messages.append(CheckMessage(
             "warn", f"The preamble sets \\fontsize{{{small[0]:g}}}; body text must stay at 12pt or larger."))
+    if not tex and pdf is not None and pdf.is_file():
+        # Word-built PDF: inspect actual body-page font sizes via pypdf when available.
+        try:
+            from .flowchart_import import pdf_font_sizes
+            sizes = pdf_font_sizes(pdf, page=3) or pdf_font_sizes(pdf, page=2)
+            if len(sizes) >= 10:
+                median_pt = sorted(sizes)[len(sizes) // 2]
+                if median_pt < 11.2:
+                    messages.append(CheckMessage(
+                        "warn", f"Measured PDF body median font size is ~{median_pt:.1f}pt; "
+                                f"COMAP requires at least 12-point type."))
+        except Exception:  # noqa: BLE001 - best-effort check for non-TeX PDFs
+            pass
     return messages
 
 
@@ -332,7 +384,7 @@ def run_submission_checks(project_root: str | Path, config: WorkflowConfig) -> S
     pdf = resolve_project_path(root, config.paper_pdf)
     tex_path = resolve_project_path(root, config.paper_tex)
     tex = read_tex_expanded(tex_path, root) if tex_path.is_file() else ""
-    messages = check_font_size(tex) if tex else []
+    messages = check_font_size(tex, pdf if pdf.is_file() else None)
     if not pdf.is_file():
         messages.append(CheckMessage("warn", f"PDF not compiled yet: {config.paper_pdf}"))
         return SubmissionResult(messages=messages)

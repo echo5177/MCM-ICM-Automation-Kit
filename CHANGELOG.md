@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-20 · 修复 P0 门禁逻辑漏洞、模板坑与同步漂移
+
+全量代码审计暴露出一批实赛会踩雷的误报与漏报（`hyperref` 边框规则写反、短数字子串假阳性与 `\%` 漏匹配、空来源清单绕过参数台账、默认 10pt 模板放行、中文拼音姓氏匿名误报、`sync_kit` 漏拷 `import_flowchart.py` 等），集中修补并补齐回归测试：
+
+- `mcm_format_checker` / `tex_source` / `result_checker` / `param_ledger`：`hyperref` 改为认可 `hidelinks`/`colorlinks=true`/`pdfborder={0 0 0}` 并拒掉 `colorlinks=false`；注释剥离兼容 `\\` 后接 `%`；数值匹配加数字边界并兼容 `\%`、`\num{}` 与省略后缀的 `\includegraphics`；参数台账不再因来源清单或参考文献为空而静默放行。
+- `submission_checker` / `ai_use_checker` / `experiment_audit` / `paper_hygiene_checker` / `model_ladder_checker`：拦住省略字号的默认 10pt `\documentclass`；检查 AI 报告页眉控制号；匿名项与 AI 工具名按拉丁词边界匹配（避免 `Li`/`DeepL` 误伤），摘要页学校名扫描收窄到抬头区；修蒙特卡洛均值循环误判并扩展到 `linspace`/`arange` 与 `random_state=None`；修同页参考文献被跳过、孤立词 `Kit` 误杀及阶梯重复 rung/方向冲突。
+- 模板与脚本：`paper_main.template.tex` 改为连续物理页码（补目录页页码、去 `\setcounter{page}{1}`、补 `\headheight` 与空 `pdfauthor`），`new_problem.py` 同步替换年份；`sync_kit.py` 补拷 `import_flowchart.py` 与 `build_ai_report.py`；CSV 统一 `utf-8-sig`、`orchestrator` 用 `sys.executable`、`install_skill.py` 补 `~/.agents/skills` 并清掉钩子里的 `[cumcm-kit]` 残留。
+
 ## 2026-12-20 · 按 2026 O 奖实测校准 AI 报告定位与摘要声称告警
 
 补量 2026 年 O 奖重建稿（26 篇）后发现两条旧规则会误伤：三篇 O 奖因正文改用缩写（MCMC）或换词（uncertainty intervals）触发了旧版“摘要声称两项以上判 fail”；F 题本身讨论 AI，正文句子曾被误认成 AI 报告起点，且有 O 奖把 AI 报告紧接参考文献同页起排。

@@ -39,7 +39,7 @@ from .config import WorkflowConfig, resolve_project_path
 from .pdf_text import page_texts
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 from .requirement_checker import read_requirements
-from .result_checker import _normal_text, _value_variants
+from .result_checker import _normal_text, _value_variants, value_in_text
 from .tex_source import read_tex_expanded
 
 
@@ -131,10 +131,18 @@ def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[
     if unreadable:
         return [_stage(config, f"{req_id}: value(s) not numeric: "
                                + ", ".join(f"rung {r.rung} '{r.raw_value}'" for r in unreadable) + ".")]
+    seen_rungs: set[int] = set()
+    dup_rungs = sorted({r.rung for r in rungs if r.rung in seen_rungs or seen_rungs.add(r.rung)})
+    if dup_rungs:
+        messages.append(CheckMessage(
+            "fail", f"{req_id}: duplicate rung number(s): {', '.join(map(str, dup_rungs))}."))
     if len({r.metric for r in rungs}) > 1:
         messages.append(CheckMessage(
             "warn", f"{req_id}: rungs use different metrics ({', '.join(sorted({r.metric for r in rungs}))}); "
                     f"a ladder compares one metric."))
+    if len({r.higher_is_better for r in rungs}) > 1:
+        messages.append(_stage(
+            config, f"{req_id}: rungs disagree on `higher_is_better`; use one direction across the ladder."))
     kept = [r for r in rungs if r.kept]
     if len(kept) != 1:
         return messages + [_stage(config, f"{req_id}: {len(kept)} rung(s) marked kept; mark exactly "
@@ -155,7 +163,7 @@ def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[
             messages.append(CheckMessage("fail", text + ". Use the simpler model, or record in `note` "
                                                         "why the paper keeps this one."))
     elif beaten_by:
-        best = beaten_by[0]
+        best = max(beaten_by, key=lambda r: r.value) if higher else min(beaten_by, key=lambda r: r.value)
         messages.append(CheckMessage(
             "warn", f"{req_id}: rung {best.rung} ('{best.model}', {best.raw_value}) scores better than "
                     f"the kept rung {chosen.rung} ({chosen.raw_value}). Say in the paper why it is not used."))
@@ -229,7 +237,7 @@ def run_model_ladder_checks(project_root: str | Path, config: WorkflowConfig) ->
                                 "metric": rung.metric, "value": rung.raw_value,
                                 "kept": "yes" if rung.kept else "", "vs_baseline": gain})
         if (paper_text and baseline and not baseline.not_applicable and len(members) > 1
-                and not any(v.lower().replace(",", "") in normal for v in _value_variants(baseline.raw_value))):
+                and not any(value_in_text(v, normal) for v in _value_variants(baseline.raw_value))):
             messages.append(CheckMessage(
                 "warn",
                 f"{req_id}: the baseline's score ({baseline.raw_value}) is not in the paper. A judge "

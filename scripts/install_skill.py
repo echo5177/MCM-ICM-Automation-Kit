@@ -40,6 +40,7 @@ SKILL_SRC = REPO / "skill"
 
 # 客户端 -> 技能根目录
 TARGETS: dict[str, Path] = {
+    "agents": Path.home() / ".agents" / "skills",
     "claude": Path.home() / ".claude" / "skills",
     "codex": Path.home() / ".codex" / "skills",
 }

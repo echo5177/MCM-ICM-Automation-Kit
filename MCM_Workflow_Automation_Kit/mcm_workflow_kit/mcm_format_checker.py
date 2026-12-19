@@ -26,14 +26,16 @@ HYPERREF_USE_RE = re.compile(
 )
 
 # Tokens that prove hyperref link borders are suppressed.
+# Note: in LaTeX hyperref, colorlinks=false is the DEFAULT that DRAWS colored boxes around
+# links; removing the boxes requires hidelinks, pdfborder={0 0 0}, or colorlinks=true.
 HYPERREF_SAFE_TOKENS = [
     "hidelinks",
-    "colorlinks=false",
-    "colorlinks = false",
-    "pdfborder={0 0 0}",
-    "pdfborder = {0 0 0}",
-    "pdfborder={0 0 0 [0 0]}",
+    "colorlinks=true",
+    "pdfborder={000}",
+    "pdfborder={000[00]}",
 ]
+HYPERREF_BARE_COLORLINKS_RE = re.compile(r"(?:^|[,{\[\s])colorlinks(?=\s*[,\]}])", re.I)
+HYPERREF_SETUP_RE = re.compile(r"\\hypersetup\s*\{((?:[^{}]|\{[^{}]*\})*)\}", re.S)
 
 
 @dataclass(frozen=True)
@@ -75,17 +77,20 @@ def check_hyperref(tex_text: str) -> list[CheckMessage]:
     match = HYPERREF_USE_RE.search(tex_text)
     if not match:
         return messages
-    options = (match.group(1) or "").lower()
-    lowered = tex_text.lower().replace(" ", "")
-    safe = "hidelinks" in options or any(
-        tok.replace(" ", "") in lowered for tok in HYPERREF_SAFE_TOKENS
+    options = match.group(1) or ""
+    setups = " ".join(m.group(1) for m in HYPERREF_SETUP_RE.finditer(tex_text))
+    combined = f"{options} {setups}"
+    compact = re.sub(r"\s+", "", combined).lower()
+    safe = (
+        any(tok in compact for tok in HYPERREF_SAFE_TOKENS)
+        or bool(HYPERREF_BARE_COLORLINKS_RE.search(combined))
     )
     if not safe:
         messages.append(
             CheckMessage(
                 "fail",
-                "hyperref is loaded without hidelinks/colorlinks=false; the PDF will likely "
-                "show colored link boxes around the ToC and references.",
+                "hyperref is loaded without hidelinks, colorlinks=true, or pdfborder={0 0 0}; "
+                "the PDF will likely show colored link boxes around the ToC and references.",
             )
         )
     return messages

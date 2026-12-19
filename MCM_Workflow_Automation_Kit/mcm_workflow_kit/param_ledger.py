@@ -138,13 +138,18 @@ def run_param_ledger_checks(project_root: str | Path, config: WorkflowConfig) ->
         source = row["source"]
         if origin in {"statement", "literature", "dataset", "calibrated"} and not source:
             messages.append(_stage(config, f"{symbol}: origin is '{origin}' but `source` is empty."))
-        elif origin in {"dataset", "calibrated"} and source_ids and source not in source_ids:
-            messages.append(_stage(
-                config, f"{symbol}: source '{source}' is not a source_id in "
-                        f"{config.data_source_manifest}."))
-        elif origin == "literature" and keys and source not in keys:
-            messages.append(_stage(
-                config, f"{symbol}: citation key '{source}' is not in the paper's reference list."))
+        elif origin in {"dataset", "calibrated"} and source not in source_ids:
+            detail = (
+                f"{symbol}: source '{source}' is not a source_id in {config.data_source_manifest}"
+                + (" (the manifest is missing or empty)." if not source_ids else ".")
+            )
+            messages.append(_stage(config, detail))
+        elif origin == "literature" and source not in keys:
+            detail = (
+                f"{symbol}: citation key '{source}' is not in the paper's reference list"
+                + (" (no \\bibitem or .bib entries found)." if not keys else ".")
+            )
+            messages.append(_stage(config, detail))
         if origin == "assumed" and not row["sensitivity"]:
             messages.append(CheckMessage(
                 "warn", f"{symbol} is assumed and nothing varies it. Judges look for a sensitivity "

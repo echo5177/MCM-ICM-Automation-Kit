@@ -18,17 +18,18 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-MARKER = "# cumcm-kit: auto-sync skill"
+MARKER = "# mcm-kit: auto-sync skill"
+LEGACY_MARKERS = (MARKER, "# cumcm-kit: auto-sync skill")
 
 HOOK = f"""#!/bin/sh
 {MARKER}
-# 本次提交若动了 skill/，就把它同步到 Claude Code 与 Codex 的技能目录。
+# 本次提交若动了 skill/，就把它同步到各客户端（~/.agents、~/.claude、~/.codex）的技能目录。
 # 同步失败不影响提交本身，只打印提示。
 if git diff-tree --no-commit-id --name-only -r HEAD | grep -q '^skill/'; then
-    printf '\\n[cumcm-kit] skill/ 有变更，正在同步到 Claude Code / Codex ...\\n'
+    printf '\\n[mcm-kit] skill/ 有变更，正在同步到本地技能目录 ...\\n'
     # git 钩子的控制台默认不是 UTF-8，脚本的中文输出会变乱码
     PYTHONIOENCODING=utf-8 python "$(git rev-parse --show-toplevel)/scripts/install_skill.py" \\
-        || printf '[cumcm-kit] 同步失败，请手动运行 python scripts/install_skill.py\\n'
+        || printf '[mcm-kit] 同步失败，请手动运行 python scripts/install_skill.py\\n'
 fi
 """
 
@@ -51,7 +52,7 @@ def main() -> int:
     hook = hooks_dir() / "post-commit"
 
     if args.uninstall:
-        if hook.exists() and MARKER in hook.read_text(encoding="utf-8"):
+        if hook.exists() and any(m in hook.read_text(encoding="utf-8") for m in LEGACY_MARKERS):
             hook.unlink()
             print(f"已移除 {hook}")
         else:
@@ -60,7 +61,7 @@ def main() -> int:
 
     if hook.exists():
         existing = hook.read_text(encoding="utf-8")
-        if MARKER in existing:
+        if any(m in existing for m in LEGACY_MARKERS):
             hook.write_text(HOOK, encoding="utf-8", newline="\n")
             print(f"已更新 {hook}")
             return 0

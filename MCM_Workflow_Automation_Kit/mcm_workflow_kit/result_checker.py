@@ -61,18 +61,54 @@ def _value_variants(value: str) -> set[str]:
         for digits in (2, 1, 0):
             variants.add(f"{percent:.{digits}f}%")
             variants.add(f"{percent:.{digits}f} percent")
+    if number != 0 and (abs(number) < 1e-3 or abs(number) >= 1e5):
+        for digits in (3, 2, 1):
+            variants.add(f"{number:.{digits}e}")
     return {variant for variant in variants if variant}
 
 
+SIUNITX_NUM_RE = re.compile(r"\\num(?:\[[^\]]*\])?\{([^{}]+)\}")
+
+
 def _normal_text(text: str) -> str:
+    # Unwrap \num{...}, unescape LaTeX \% so 73.56\% matches 73.56%, and drop thousand commas.
+    text = SIUNITX_NUM_RE.sub(r"\1", text)
+    text = text.replace(r"\%", "%")
     return text.replace(",", "").lower()
+
+
+def value_in_text(variant: str, normalized_text: str) -> bool:
+    """Match a result value with numeric boundaries so '3' does not match '2023' or '30%'."""
+    needle = variant.lower().replace(",", "").replace(r"\%", "%").strip()
+    if not needle:
+        return False
+    if not any(ch.isdigit() for ch in needle):
+        return needle in normalized_text
+    prefix = r"(?<![\d.])" if needle[0].isdigit() or needle[0] in "+-" else ""
+    if needle[-1].isdigit():
+        suffix = r"(?![\d]|\.\d)"
+    elif needle[-1].isalpha():
+        suffix = r"(?![a-z])"
+    else:
+        suffix = ""
+    return bool(re.search(prefix + re.escape(needle) + suffix, normalized_text))
 
 
 def check_key_results_in_text(
     key_results_path: str | Path,
     paper_text: str,
 ) -> list[dict[str, Any]]:
-    key_results = pd.read_csv(key_results_path)
+    try:
+        key_results = pd.read_csv(key_results_path, encoding="utf-8-sig")
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError):
+        return [
+            {
+                "metric": "<unreadable>",
+                "value": "",
+                "status": "unreadable",
+                "matched_variant": "",
+            }
+        ]
     if not {"metric", "value"}.issubset(key_results.columns):
         return [
             {
@@ -89,7 +125,7 @@ def check_key_results_in_text(
         value = str(row["value"])
         matched = ""
         for variant in sorted(_value_variants(value), key=len, reverse=True):
-            if variant.lower().replace(",", "") in normalized:
+            if value_in_text(variant, normalized):
                 matched = variant
                 break
         checks.append(
@@ -150,17 +186,31 @@ def run_result_checks(
         messages.append(CheckMessage("fail", f"Figure manifest missing: {manifest_path}"))
         manifest = pd.DataFrame(columns=["figure_id", "path"])
     else:
-        manifest = pd.read_csv(manifest_path)
+        try:
+            manifest = pd.read_csv(manifest_path, encoding="utf-8-sig")
+        except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError) as exc:
+            messages.append(CheckMessage("fail", f"Figure manifest unreadable ({manifest_path}): {exc}"))
+            manifest = pd.DataFrame(columns=["figure_id", "path"])
 
-    manifest_paths = [Path(path) for path in manifest.get("path", [])]
+    manifest_paths = [
+        Path(str(path).replace("\\", "/").strip())
+        for path in manifest.get("path", [])
+        if pd.notna(path) and str(path).strip()
+    ]
     manifest_basenames = {path.name for path in manifest_paths}
+    manifest_stems = {path.stem for path in manifest_paths}
     for path in manifest_paths:
         if not (root / path).exists():
-            messages.append(CheckMessage("fail", f"Manifest figure missing: {path}"))
+            messages.append(CheckMessage("fail", f"Manifest figure missing: {path.as_posix()}"))
 
     latex_refs = parse_latex_graphics(paper_text)
     for ref in latex_refs:
-        if Path(ref).name not in manifest_basenames:
+        ref_path = Path(ref.replace("\\", "/"))
+        matched_manifest = (
+            ref_path.name in manifest_basenames
+            or (not ref_path.suffix and ref_path.stem in manifest_stems)
+        )
+        if not matched_manifest:
             messages.append(
                 CheckMessage(
                     "fail",

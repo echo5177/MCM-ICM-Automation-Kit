@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
+import sys
 import time
 import traceback
 from typing import Callable
@@ -112,8 +113,11 @@ def run_external_command_node(
     start_time = time.perf_counter()
     stdout_log = run_dir / f"{name}.stdout.log"
     stderr_log = run_dir / f"{name}.stderr.log"
+    resolved_cmd = list(command)
+    if resolved_cmd and resolved_cmd[0] in {"python", "python3"}:
+        resolved_cmd[0] = sys.executable
     completed = subprocess.run(
-        command,
+        resolved_cmd,
         cwd=Path(cwd),
         check=False,
         capture_output=True,

@@ -87,7 +87,7 @@ def calculate_sha256(path: str | Path) -> str:
 def _read_manifest(path: Path) -> tuple[list[dict[str, str]], list[str]]:
     if not path.exists():
         return [], []
-    with path.open("r", encoding="utf-8", newline="") as handle:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         return [dict(row) for row in reader], list(reader.fieldnames or [])
 

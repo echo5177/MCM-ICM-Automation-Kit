@@ -41,8 +41,10 @@ TEAM_FACING: tuple[tuple[str, re.Pattern[str]], ...] = (
         r"|\b(?:our|the) previous draft\b|\bthis draft\b|\bearlier draft\b|\bv\d+ of the paper\b",
         re.I)),
     ("tool trace", re.compile(
-        r"(?<![A-Za-z])Kit(?![A-Za-z])|mcm_workflow_kit|workflow_config|judge_review|run_workflow"
-        r"|MCM-ICM-Automation")),
+        r"(?:\b(?:Automation|Workflow)\s+Kit\b"
+        r"|\b(?:the|our|this)\s+Kit\b(?!\s+[A-Z])"
+        r"|\bKit(?:'s|\s+(?:gate|check|checker|node|renderer|workflow|script|template|report|config|pass))\b"
+        r"|mcm_workflow_kit|workflow_config|judge_review|run_workflow|MCM-ICM-Automation)")),
 )
 
 # --- program-log phrasing: warn -------------------------------------------------------------
