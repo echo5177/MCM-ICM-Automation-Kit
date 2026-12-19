@@ -1,9 +1,10 @@
 """Visual-QA packet.
 
 ProbA passed every deterministic check while looking bad on the page. No node ever
-forced the PDF to be *seen*. This node renders the first pages of the PDF (and lists
-critical figures) into a folder and writes a checklist, so the agent or a human must
-actually look before claiming the paper is done.
+forced the PDF to be *seen*. This node renders the PDF pages (and lists critical
+figures, including user-imported flowcharts) into a folder, stitches a full-page
+contact sheet so whitespace and sparse float pages stand out at a glance, and writes
+a checklist.
 
 It is a producer, not an aesthetic judge: rendering success = pass, missing PDF = fail,
 missing renderer = warn. The aesthetic verdict is recorded by the judge_review_gate.
@@ -11,13 +12,14 @@ missing renderer = warn. The aesthetic verdict is recorded by the judge_review_g
 
 from __future__ import annotations
 
+import math
 import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
 from .config import WorkflowConfig, resolve_project_path
+from .pdf_text import pdf_page_count
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 
 
@@ -26,7 +28,7 @@ VISUAL_CHECKLIST = [
     "Are there colored/red link boxes around the ToC or references?",
     "Are figures legible, with readable labels, axes, and units?",
     "Are tables full and aligned, without large empty regions?",
-    "Is page density similar to a strong contest paper (no lecture-note whitespace)?",
+    "On the full-page contact sheet, is any non-ToC page half-empty or float-stranded?",
     "Is the first workflow/model figure information-dense, not boxes-and-arrows?",
 ]
 
@@ -36,22 +38,32 @@ class VisualQAResult:
     messages: list[CheckMessage]
     rendered_pages: list[str] = field(default_factory=list)
     critical_figures: list[str] = field(default_factory=list)
+    contact_sheet: str = ""
 
     @property
     def status(self) -> str:
         return status_from_messages(self.messages)
 
 
-def render_pdf_pages(pdf_path: Path, out_dir: Path, pages: int) -> list[Path]:
-    """Render the first `pages` pages to PNG using poppler's pdftoppm."""
+def _clear_stale_page_pngs(out_dir: Path) -> None:
+    if not out_dir.is_dir():
+        return
+    for old in out_dir.glob("page*.png"):
+        if old.is_file():
+            old.unlink()
+
+
+def render_pdf_pages(pdf_path: Path, out_dir: Path, pages: int | None = None) -> list[Path]:
+    """Render PDF pages to PNG using poppler's pdftoppm (all pages when pages is None or <= 0)."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    _clear_stale_page_pngs(out_dir)
     prefix = out_dir / "page"
+    cmd = ["pdftoppm", "-png", "-r", "100"]
+    if pages is not None and pages > 0:
+        cmd.extend(["-f", "1", "-l", str(pages)])
+    cmd.extend([str(pdf_path), str(prefix)])
     subprocess.run(
-        [
-            "pdftoppm", "-png", "-r", "110",
-            "-f", "1", "-l", str(pages),
-            str(pdf_path), str(prefix),
-        ],
+        cmd,
         check=False,
         capture_output=True,
         text=True,
@@ -59,6 +71,57 @@ def render_pdf_pages(pdf_path: Path, out_dir: Path, pages: int) -> list[Path]:
         errors="replace",
     )
     return sorted(out_dir.glob("page*.png"))
+
+
+def build_contact_sheet(
+    page_images: list[Path],
+    out_path: Path,
+    *,
+    cols: int = 5,
+    thumb_width: int = 320,
+    pad: int = 16,
+    label_height: int = 24,
+) -> Path | None:
+    """Tile rendered page PNGs into a single contact sheet to expose sparse/blank pages."""
+    if not page_images:
+        return None
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+
+    thumbs: list[tuple[str, Image.Image]] = []
+    max_h = 0
+    for idx, img_path in enumerate(page_images, start=1):
+        with Image.open(img_path) as im:
+            rgb = im.convert("RGB")
+            scale = thumb_width / max(1, rgb.width)
+            resized = rgb.resize((thumb_width, max(1, round(rgb.height * scale))))
+            max_h = max(max_h, resized.height)
+            thumbs.append((f"p.{idx}", resized))
+
+    cols = max(1, min(cols, len(thumbs)))
+    rows = math.ceil(len(thumbs) / cols)
+    cell_w = thumb_width + pad
+    cell_h = max_h + label_height + pad
+    sheet = Image.new("RGB", (cols * cell_w + pad, rows * cell_h + pad), (242, 244, 247))
+    draw = ImageDraw.Draw(sheet)
+
+    for idx, (label, thumb) in enumerate(thumbs):
+        row, col = divmod(idx, cols)
+        x = pad + col * cell_w
+        y = pad + row * cell_h
+        draw.rectangle(
+            [x - 1, y - 1, x + thumb.width, y + thumb.height],
+            outline=(180, 186, 194),
+            width=1,
+        )
+        sheet.paste(thumb, (x, y))
+        draw.text((x + 4, y + thumb.height + 4), label, fill=(40, 45, 55))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out_path)
+    return out_path
 
 
 def run_visual_qa(
@@ -72,12 +135,14 @@ def run_visual_qa(
     messages: list[CheckMessage] = []
     rendered: list[str] = []
     critical: list[str] = []
+    sheet_rel = ""
 
-    # Critical figures: the configured diagram sources.
+    # Critical figures: both Kit-rendered PNGs and user-imported flowchart PDFs.
     for source in config.diagram_sources:
-        png_rel = str(source.get("png", ""))
-        if png_rel and resolve_project_path(root, png_rel).exists():
-            critical.append(png_rel)
+        for key in ("png", "pdf"):
+            rel = str(source.get(key, "")).strip()
+            if rel and resolve_project_path(root, rel).exists() and rel not in critical:
+                critical.append(rel)
 
     if not pdf_path.exists():
         messages.append(CheckMessage("fail", f"PDF missing; cannot render for visual QA: {config.paper_pdf}"))
@@ -87,27 +152,46 @@ def run_visual_qa(
         messages.append(
             CheckMessage(
                 "warn",
-                "pdftoppm not found; render the PDF manually and inspect the first pages.",
+                "pdftoppm not found; render the PDF manually and inspect every page.",
             )
         )
         return VisualQAResult(messages=messages, rendered_pages=rendered, critical_figures=critical)
 
-    pages = render_pdf_pages(pdf_path, out_dir, config.visual_qa_pages)
+    # Render all pages when building a full contact sheet, else up to visual_qa_pages.
+    total = pdf_page_count(pdf_path) if config.visual_qa_contact_sheet else None
+    render_limit = total if (config.visual_qa_contact_sheet and total) else config.visual_qa_pages
+    pages = render_pdf_pages(pdf_path, out_dir, render_limit)
     if not pages:
         messages.append(CheckMessage("warn", "Renderer produced no page images."))
     else:
-        rendered = [str(p.relative_to(root)) if p.is_absolute() else str(p) for p in pages]
+        rendered = [p.relative_to(root).as_posix() if p.is_absolute() else p.as_posix() for p in pages]
+        if config.visual_qa_contact_sheet:
+            sheet = build_contact_sheet(pages, out_dir / "contact_sheet.png")
+            if sheet is not None:
+                sheet_rel = sheet.relative_to(root).as_posix()
+        sheet_note = f" and contact sheet ({sheet_rel})" if sheet_rel else ""
         messages.append(
             CheckMessage(
                 "pass",
-                f"Rendered {len(pages)} PDF page(s) and {len(critical)} critical figure(s) for inspection.",
+                f"Rendered {len(pages)} PDF page(s){sheet_note} and {len(critical)} critical figure(s) for inspection.",
             )
         )
-    return VisualQAResult(messages=messages, rendered_pages=rendered, critical_figures=critical)
+    return VisualQAResult(
+        messages=messages,
+        rendered_pages=rendered,
+        critical_figures=critical,
+        contact_sheet=sheet_rel,
+    )
 
 
 def render_visual_qa_markdown(result: VisualQAResult) -> list[str]:
-    lines = [f"- Status: {result.status}", "", "## Messages", ""]
+    lines = [
+        f"- Status: {result.status}",
+        f"- Contact sheet: {result.contact_sheet or '(not built)'}",
+        "",
+        "## Messages",
+        "",
+    ]
     lines.extend(f"- {m.level.upper()}: {m.message}" for m in result.messages)
     lines.extend(["", "## Rendered PDF pages", ""])
     if result.rendered_pages:

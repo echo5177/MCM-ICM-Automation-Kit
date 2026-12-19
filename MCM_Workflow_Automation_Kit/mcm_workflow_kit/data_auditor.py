@@ -1,25 +1,34 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import pandas as pd
 
 from .config import WorkflowConfig, resolve_project_path
-from .reporting import write_markdown_report
+from .reporting import CheckMessage, status_from_messages, write_markdown_report
 
 
-GROUP_COLUMN_CANDIDATES = {"season", "week"}
+DEFAULT_GROUP_CANDIDATES = {
+    "season", "week", "year", "month", "region", "country", "state",
+    "category", "scenario", "group", "type", "class",
+}
+MAX_AUTO_GROUP_CARDINALITY = 25
 
 
 @dataclass(frozen=True)
 class DataAuditResult:
     files: list[dict[str, Any]]
+    messages: list[CheckMessage] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        return status_from_messages(self.messages) if self.messages else "pass"
 
     def to_dict(self) -> dict[str, Any]:
-        return {"files": self.files}
+        return {"status": self.status, "files": self.files}
 
 
 def _json_value(value: Any) -> Any:
@@ -65,21 +74,44 @@ def _numeric_summary(series: pd.Series) -> dict[str, Any]:
     }
 
 
-def _group_counts(df: pd.DataFrame) -> dict[str, list[dict[str, Any]]]:
+def _group_counts(
+    df: pd.DataFrame,
+    group_columns: Sequence[str] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
     groups: dict[str, list[dict[str, Any]]] = {}
-    lower_to_original = {column.lower(): column for column in df.columns}
-    for candidate in GROUP_COLUMN_CANDIDATES:
-        if candidate not in lower_to_original:
-            continue
-        column = lower_to_original[candidate]
+    lower_to_original = {str(column).lower(): column for column in df.columns}
+    if group_columns:
+        selected = [
+            lower_to_original[c.lower()]
+            for c in group_columns
+            if c.lower() in lower_to_original
+        ]
+    else:
+        selected = [
+            lower_to_original[cand]
+            for cand in sorted(DEFAULT_GROUP_CANDIDATES)
+            if cand in lower_to_original
+        ]
+        # Auto-pick up to 2 low-cardinality non-numeric categorical columns if no named candidate matched.
+        if not selected and len(df) > 0:
+            for col in df.columns:
+                if pd.api.types.is_numeric_dtype(df[col]):
+                    continue
+                nunique = int(df[col].nunique(dropna=True))
+                if 2 <= nunique <= MAX_AUTO_GROUP_CARDINALITY:
+                    selected.append(col)
+                    if len(selected) >= 2:
+                        break
+
+    for column in selected:
         counts = (
             df.groupby(column, dropna=False)
             .size()
             .reset_index(name="rows")
-            .sort_values(column)
+            .sort_values(column, kind="mergesort")
         )
-        groups[column] = [
-            {column: _json_value(row[column]), "rows": int(row["rows"])}
+        groups[str(column)] = [
+            {str(column): _json_value(row[column]), "rows": int(row["rows"])}
             for _, row in counts.iterrows()
         ]
 
@@ -94,8 +126,8 @@ def _group_counts(df: pd.DataFrame) -> dict[str, list[dict[str, Any]]]:
         )
         groups[f"{season_col}/{week_col}"] = [
             {
-                season_col: _json_value(row[season_col]),
-                week_col: _json_value(row[week_col]),
+                str(season_col): _json_value(row[season_col]),
+                str(week_col): _json_value(row[week_col]),
                 "rows": int(row["rows"]),
             }
             for _, row in counts.iterrows()
@@ -104,47 +136,89 @@ def _group_counts(df: pd.DataFrame) -> dict[str, list[dict[str, Any]]]:
     return groups
 
 
-def audit_csv_file(path: str | Path, display_path: str | None = None) -> dict[str, Any]:
-    csv_path = Path(path)
-    df = pd.read_csv(csv_path)
+def _read_tabular(path: Path) -> pd.DataFrame:
+    suffix = path.suffix.lower()
+    if suffix == ".csv":
+        return pd.read_csv(path, encoding="utf-8-sig")
+    if suffix == ".tsv":
+        return pd.read_csv(path, sep="\t", encoding="utf-8-sig")
+    if suffix in {".xlsx", ".xls"}:
+        return pd.read_excel(path)
+    if suffix == ".parquet":
+        return pd.read_parquet(path)
+    if suffix == ".json":
+        return pd.read_json(path)
+    return pd.read_csv(path, encoding="utf-8-sig")
+
+
+def audit_csv_file(
+    path: str | Path,
+    display_path: str | None = None,
+    group_columns: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    file_path = Path(path)
+    df = _read_tabular(file_path)
     numeric_columns = [
         column for column in df.columns if pd.api.types.is_numeric_dtype(df[column])
     ]
 
     return {
-        "path": display_path or str(csv_path),
+        "path": display_path or str(file_path),
         "rows": int(len(df)),
         "columns": int(len(df.columns)),
-        "column_names": list(df.columns),
-        "dtypes": {column: str(dtype) for column, dtype in df.dtypes.items()},
+        "column_names": [str(c) for c in df.columns],
+        "dtypes": {str(column): str(dtype) for column, dtype in df.dtypes.items()},
         "missing_values": int(df.isna().sum().sum()),
         "missing_by_column": {
-            column: int(count) for column, count in df.isna().sum().items()
+            str(column): int(count) for column, count in df.isna().sum().items()
         },
         "duplicate_rows": int(df.duplicated().sum()),
         "numeric_summary": {
-            column: _numeric_summary(df[column]) for column in numeric_columns
+            str(column): _numeric_summary(df[column]) for column in numeric_columns
         },
-        "group_counts": _group_counts(df),
+        "group_counts": _group_counts(df, group_columns=group_columns),
     }
 
 
 def build_data_audit(
     project_root: str | Path,
     raw_data_files: list[str],
+    group_columns: Sequence[str] | None = None,
 ) -> DataAuditResult:
-    files = []
+    files: list[dict[str, Any]] = []
+    messages: list[CheckMessage] = []
     for relative_path in raw_data_files:
         path = resolve_project_path(project_root, relative_path)
-        files.append(audit_csv_file(path, display_path=relative_path))
-    return DataAuditResult(files=files)
+        if not path.is_file():
+            messages.append(CheckMessage("fail", f"Raw data file missing: {relative_path}"))
+            continue
+        try:
+            audit = audit_csv_file(path, display_path=relative_path, group_columns=group_columns)
+        except Exception as exc:  # noqa: BLE001
+            messages.append(
+                CheckMessage("fail", f"Could not read data file {relative_path}: {type(exc).__name__}: {exc}")
+            )
+            continue
+        files.append(audit)
+        if audit["rows"] == 0:
+            messages.append(CheckMessage("warn", f"Data file has 0 rows: {relative_path}"))
+    if not messages:
+        if files:
+            messages.append(CheckMessage("pass", f"Audited {len(files)} raw data file(s)."))
+        else:
+            messages.append(CheckMessage("pass", "No raw data files configured for audit."))
+    return DataAuditResult(files=files, messages=messages)
 
 
 def write_data_audit_outputs(
     project_root: str | Path,
     config: WorkflowConfig,
 ) -> DataAuditResult:
-    result = build_data_audit(project_root, config.raw_data_files)
+    result = build_data_audit(
+        project_root,
+        config.raw_data_files,
+        group_columns=config.audit_group_columns or None,
+    )
     reports_dir = resolve_project_path(project_root, config.workflow_reports_dir)
     reports_dir.mkdir(parents=True, exist_ok=True)
 
@@ -163,9 +237,14 @@ def write_data_audit_outputs(
 
 def render_data_audit_markdown(result: DataAuditResult) -> list[str]:
     lines = [
+        f"- Status: {result.status}",
         "This report is generated by the reusable workflow kit.",
         "",
     ]
+    if result.messages:
+        lines.extend(["## Messages", ""])
+        lines.extend(f"- {m.level.upper()}: {m.message}" for m in result.messages)
+        lines.append("")
     for file_audit in result.files:
         lines.extend(
             [

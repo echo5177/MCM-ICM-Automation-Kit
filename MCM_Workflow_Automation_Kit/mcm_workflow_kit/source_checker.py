@@ -5,11 +5,13 @@ from datetime import date
 from pathlib import Path
 import csv
 import hashlib
+import re
 from typing import Any
 from urllib.parse import urlparse
 
 from .config import WorkflowConfig, resolve_project_path
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
+from .tex_source import read_tex_expanded
 
 
 REQUIRED_COLUMNS = [
@@ -52,7 +54,36 @@ NEEDS_PLACEHOLDERS = ("TODO", "TBD", "[fill", "<fill")
 CONTEST_DISCUSSION_HOSTS = (
     "csdn.net", "zhihu.com", "bilibili.com", "xiaohongshu.com", "weibo.com", "tieba.baidu.com",
     "mp.weixin.qq.com", "douyin.com", "saikr.com", "chegg.com", "coursehero.com",
+    "reddit.com", "quora.com", "jianshu.com", "cnblogs.com", "51cto.com", "juejin.cn",
+    "math.stackexchange.com",
 )
+URL_IN_TEXT_RE = re.compile(r"https?://[^\s<>\"'{}\[\])]+", re.I)
+
+
+def scan_paper_urls(
+    project_root: Path,
+    config: WorkflowConfig,
+) -> list[tuple[str, str, str]]:
+    """Return (file_label, url, blocked_host) for blocked URLs in paper TeX or sibling .bib files."""
+    tex_path = resolve_project_path(project_root, config.paper_tex)
+    extra = tuple(config.blocked_source_hosts)
+    sources: list[tuple[str, str]] = []
+    if tex_path.is_file():
+        sources.append((config.paper_tex, read_tex_expanded(tex_path, project_root)))
+    if tex_path.parent.is_dir():
+        for bib in sorted(tex_path.parent.glob("*.bib")):
+            rel = bib.relative_to(project_root).as_posix()
+            sources.append((rel, bib.read_text(encoding="utf-8", errors="replace")))
+    hits: list[tuple[str, str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for label, text in sources:
+        for raw_url in URL_IN_TEXT_RE.findall(text):
+            cleaned = raw_url.rstrip(".,;:)")
+            blocked = discussion_host(cleaned, extra)
+            if blocked and (label, blocked) not in seen:
+                seen.add((label, blocked))
+                hits.append((label, cleaned, blocked))
+    return hits
 
 
 def discussion_host(url: str, extra_hosts: tuple[str, ...] = ()) -> str:
@@ -262,6 +293,13 @@ def run_source_checks(
                     "paper_usage": row.get("paper_usage", "").strip(),
                 }
             )
+
+    for label, url, blocked in scan_paper_urls(root, config):
+        messages.append(CheckMessage(
+            "fail",
+            f"{label} cites a URL on {blocked} ({url[:80]}), a contest-discussion / secondary "
+            f"platform. Cite the primary dataset, official report, or peer-reviewed source instead.",
+        ))
 
     if config.external_data_required and external_sources == 0:
         messages.append(CheckMessage("fail", "External data is required but no external source rows were declared."))

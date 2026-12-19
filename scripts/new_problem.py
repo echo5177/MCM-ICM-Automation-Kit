@@ -115,12 +115,22 @@ def scaffold(target: Path, problem_letter: str | None, force: bool, year: int | 
         TEMPLATE_ROOT / "templates" / "param_ledger.template.csv",
         target / "reports" / "param_ledger.csv",
     )
-    # 6e) AI use log: one entry per tool and purpose, kept while working.
+    # 6e) AI use log + companion helper scripts + data-source starter files + figure style helper.
     shutil.copy2(
         TEMPLATE_ROOT / "templates" / "ai_use_log.template.csv",
         target / "reports" / "ai_use_log.csv",
     )
+    shutil.copy2(
+        TEMPLATE_ROOT / "templates" / "data_source_manifest.template.csv",
+        target / "reports" / "data_source_manifest.csv",
+    )
+    shutil.copy2(
+        TEMPLATE_ROOT / "templates" / "external_data_needs.template.md",
+        target / "reports" / "external_data_needs.md",
+    )
     shutil.copy2(TEMPLATE_ROOT / "scripts" / "build_ai_report.py", target / "scripts" / "build_ai_report.py")
+    shutil.copy2(TEMPLATE_ROOT / "scripts" / "export_ledger_tables.py", target / "scripts" / "export_ledger_tables.py")
+    shutil.copy2(TEMPLATE_ROOT / "templates" / "figure_style.template.py", target / "src" / "figure_style.py")
 
     # 7) Standard .gitignore + environment.yml + checklist.
     shutil.copy2(TEMPLATE_ROOT / "templates" / "gitignore.template", target / ".gitignore")

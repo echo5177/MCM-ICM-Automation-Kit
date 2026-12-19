@@ -6,7 +6,9 @@ import re
 import subprocess
 
 from .config import WorkflowConfig, resolve_project_path
+from .pdf_text import page_texts, pdf_page_count
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
+from .submission_checker import ai_report_start, pages_before_ai_report
 from .tex_source import read_tex_expanded
 
 
@@ -45,18 +47,32 @@ def parse_pdfinfo_pages(output: str) -> int | None:
 
 
 def run_pdfinfo(pdf_path: str | Path) -> tuple[int | None, str]:
-    completed = subprocess.run(
-        ["pdfinfo", str(pdf_path)],
-        check=False,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    output = (completed.stdout or "") + (completed.stderr or "")
-    if completed.returncode != 0:
-        return None, output
-    return parse_pdfinfo_pages(output), output
+    try:
+        completed = subprocess.run(
+            ["pdfinfo", str(pdf_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        output = (completed.stdout or "") + (completed.stderr or "")
+        if completed.returncode == 0:
+            parsed = parse_pdfinfo_pages(output)
+            if parsed is not None:
+                return parsed, output
+    except FileNotFoundError:
+        output = "pdfinfo not found; falling back to pypdf"
+    fallback = pdf_page_count(pdf_path)
+    return fallback, output
+
+
+def effective_counted_pages(pdf_path: Path, total_pages: int, config: WorkflowConfig) -> int:
+    """Counted pages before the AI report: prefer measured location from PDF text over manual config."""
+    texts = page_texts(pdf_path)
+    if texts and ai_report_start(texts) is not None:
+        return pages_before_ai_report(texts)
+    return total_pages - config.ai_report_pages
 
 
 def scan_latex_log(log_text: str) -> list[CheckMessage]:
@@ -103,7 +119,7 @@ def run_paper_qa(
                 CheckMessage("fail", f"Could not parse pdfinfo output: {pdfinfo_output}")
             )
         else:
-            counted = pages - config.ai_report_pages   # AI Use Report is not counted
+            counted = effective_counted_pages(pdf_path, pages, config)   # AI Use Report is not counted
             if counted > config.page_hard_limit:
                 messages.append(
                     CheckMessage(

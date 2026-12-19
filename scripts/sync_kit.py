@@ -25,7 +25,7 @@ CODE_DIRS = ("mcm_workflow_kit", "nodes", "docs", "scripts")
 # Kit files that are pure code/docs: overwritten on sync.
 CODE_FILES = ("run_workflow.py", "import_flowchart.py", "README.md")
 # Companion scripts outside MCM_Workflow_Automation_Kit/ that gates reference directly.
-ROOT_HELPER_SCRIPTS = ("scripts/build_ai_report.py",)
+ROOT_HELPER_SCRIPTS = ("scripts/build_ai_report.py", "scripts/export_ledger_tables.py")
 # Project-owned, never overwritten unless explicitly forced.
 CONFIG_FILE = "workflow_config.json"
 

@@ -26,7 +26,7 @@ import subprocess
 
 from .config import WorkflowConfig, resolve_project_path
 from .paper_structure import TocEntry, toc_entries
-from .pdf_text import page_texts
+from .pdf_text import page_texts, pdf_landscape_pages
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 from .submission_checker import pages_before_ai_report, references_start
 from .tex_source import read_tex_expanded
@@ -327,15 +327,18 @@ def check_density(pages: list[str], counted: int, config: WorkflowConfig) -> tup
 
 
 def check_landscape(pdf: Path) -> list[CheckMessage]:
+    landscape: list[int] = []
     try:
         info = subprocess.run(["pdfinfo", "-f", "1", "-l", "9999", str(pdf)],
                               capture_output=True, check=False).stdout.decode("utf-8", "replace")
+        sizes = re.findall(r"Page\s+(\d+)\s+size:\s+([\d.]+)\s+x\s+([\d.]+)", info)
+        rots = dict(re.findall(r"Page\s+(\d+)\s+rot:\s+(\d+)", info))
+        landscape = [int(page) for page, w, h in sizes
+                     if (float(w) > float(h)) != (int(rots.get(page, "0")) in (90, 270))]
+        if not sizes:
+            landscape = pdf_landscape_pages(pdf)
     except FileNotFoundError:
-        return []
-    sizes = re.findall(r"Page\s+(\d+)\s+size:\s+([\d.]+)\s+x\s+([\d.]+)", info)
-    rots = dict(re.findall(r"Page\s+(\d+)\s+rot:\s+(\d+)", info))
-    landscape = [int(page) for page, w, h in sizes
-                 if (float(w) > float(h)) != (int(rots.get(page, "0")) in (90, 270))]
+        landscape = pdf_landscape_pages(pdf)
     if not landscape:
         return []
     return [CheckMessage(

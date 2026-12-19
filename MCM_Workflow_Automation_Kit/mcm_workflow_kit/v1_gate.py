@@ -6,6 +6,7 @@ from typing import Any, Sequence
 
 from .config import WorkflowConfig, resolve_project_path
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
+from .tex_source import macro_values, read_tex_expanded
 
 
 @dataclass(frozen=True)
@@ -34,11 +35,13 @@ def _team_placeholders(project_root: Path, config: WorkflowConfig) -> list[str]:
     tex_path = resolve_project_path(project_root, config.paper_tex)
     if not tex_path.exists():
         return []
-    text = tex_path.read_text(encoding="utf-8", errors="replace")
+    expanded = read_tex_expanded(tex_path, project_root)
+    macro_blob = " ".join(macro_values(tex_path, project_root).values())
+    combined = f"{expanded}\n{macro_blob}"
     return [
         placeholder
         for placeholder in config.team_control_number_placeholders
-        if placeholder and placeholder in text
+        if placeholder and placeholder in combined
     ]
 
 

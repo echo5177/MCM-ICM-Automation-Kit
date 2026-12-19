@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, replace
 import json
 from pathlib import Path
 from typing import Any
@@ -123,13 +123,23 @@ class WorkflowConfig:
     hedge_warn_per_10k: float = 3.0
     title_max_words: int = 20
     max_words_per_page: int = 490
+    # --- data auditor & visual QA extensions ---
+    audit_group_columns: list[str] = field(default_factory=list)
+    visual_qa_contact_sheet: bool = True
+    # Populated by from_mapping when workflow_config.json contains unrecognized non-comment keys.
+    unknown_keys: tuple[str, ...] = ()
 
     @property
     def is_final(self) -> bool:
         return self.release_stage != "draft"
 
+    def with_overrides(self, **kwargs: Any) -> "WorkflowConfig":
+        return replace(self, **kwargs)
+
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> "WorkflowConfig":
+        known = {f.name for f in fields(cls)} - {"unknown_keys"}
+        unknown = tuple(sorted(k for k in data if not str(k).startswith("_") and k not in known))
         return cls(
             project_pipeline_command=list(data.get("project_pipeline_command", [])),
             raw_data_files=list(data.get("raw_data_files", [])),
@@ -217,6 +227,9 @@ class WorkflowConfig:
             hedge_warn_per_10k=float(data.get("hedge_warn_per_10k", 3.0)),
             title_max_words=int(data.get("title_max_words", 20)),
             max_words_per_page=int(data.get("max_words_per_page", 490)),
+            audit_group_columns=list(data.get("audit_group_columns", [])),
+            visual_qa_contact_sheet=bool(data.get("visual_qa_contact_sheet", True)),
+            unknown_keys=unknown,
         )
 
 

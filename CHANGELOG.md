@@ -6,6 +6,15 @@
 
 ---
 
+## 2026-12-20 · 终端诊断、配置防呆、pypdf 兜底、全页 Contact Sheet 与打包闭环
+
+围绕赛时体验与防呆做了一轮工程化升级：原来跑 `run_workflow.py` 终端零输出、改一处要重跑 20 个节点、无 Poppler 直接报错、拼错配置键被静默吞掉、视觉 QA 只渲前 4 页不拼全页缩略图、发布包不校验门禁也不导出 `<控制号>.pdf`。
+
+- `run_workflow.py` / `orchestrator.py` / `config.py` / `v1_gate` / `v2_gate`：默认终端打印带详细摘要的节点表，新增 `--only`、`--stage`、`--json`、`--quiet`；未显式传 `--config` 时优先读项目自身配置，运行日志落到项目 `runs/` 并防同秒覆盖；`config` 检测未知配置键与非法 `release_stage`；`v2_gate` 去除 `v1_gate` 冗余失败项。
+- `pdf_text.py` / `paper_qa.py` / `mcm_format_checker.py` / `paper_hygiene_checker.py`：为页数、文字层、元数据、横排页加上 `pypdf` 纯 Python 兜底与进程内缓存；页数检查统一优先采用实测的 AI 报告前页数。
+- `visual_qa_packet.py` / `release_packet.py`：清理旧 `page*.png`、用 Pillow 自动拼全页 `contact_sheet.png` 并把 `origin: user` 流程图纳入关键图；打包默认校验 `release_stage=final` 且 `v2_gate` 为 `NO KNOWN DEFECTS`（`--allow-draft` 可跳过），自动导出 `<控制号>.pdf` 并写入 SHA-256 与 v2 清单。
+- `data_auditor.py` / `source_checker.py` / 模板与工具：支持 `.tsv`/`.xlsx`/`.json`/`.parquet` 与通用低基数分组（不再写死 DWTS 的 `season`/`week`），缺文件优雅报 `fail`；`source_checker` 同步扫描 `.tex`/`.bib` 中的讨论站 URL；新增 `data_source_manifest` / `external_data_needs` / `figure_style` 模板与 `scripts/export_ledger_tables.py` 一键导出 `booktabs` 表格。
+
 ## 2026-12-20 · 修复 P0 门禁逻辑漏洞、模板坑与同步漂移
 
 全量代码审计暴露出一批实赛会踩雷的误报与漏报（`hyperref` 边框规则写反、短数字子串假阳性与 `\%` 漏匹配、空来源清单绕过参数台账、默认 10pt 模板放行、中文拼音姓氏匿名误报、`sync_kit` 漏拷 `import_flowchart.py` 等），集中修补并补齐回归测试：

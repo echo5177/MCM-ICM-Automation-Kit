@@ -97,7 +97,9 @@ def run_v2_gate(
             )
         )
 
-    other_failed = [name for name in failed if name not in QUALITY_NODES]
+    other_failed = [
+        name for name in failed if name not in QUALITY_NODES and name != "v1_gate"
+    ]
     if other_failed:
         messages.append(
             CheckMessage("fail", "Other nodes failed: " + ", ".join(other_failed))

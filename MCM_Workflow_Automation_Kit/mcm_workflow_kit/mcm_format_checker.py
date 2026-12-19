@@ -14,7 +14,7 @@ from pathlib import Path
 import re
 
 from .config import WorkflowConfig, resolve_project_path
-from .paper_qa import run_pdfinfo
+from .paper_qa import effective_counted_pages, run_pdfinfo
 from .paper_structure import first_model_entry, toc_entries
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 from .tex_source import read_tex_expanded
@@ -67,6 +67,21 @@ def check_gate_config(config: WorkflowConfig) -> list[CheckMessage]:
                 "fail",
                 f"page_hard_limit={config.page_hard_limit} exceeds the contest page limit "
                 f"{limit}.",
+            )
+        )
+    if config.release_stage not in {"draft", "final"}:
+        messages.append(
+            CheckMessage(
+                "fail",
+                f"release_stage='{config.release_stage}' is invalid; expected 'draft' or 'final'.",
+            )
+        )
+    if config.unknown_keys:
+        messages.append(
+            CheckMessage(
+                "warn",
+                "Unknown key(s) in workflow_config.json (ignored; check for typos): "
+                + ", ".join(config.unknown_keys),
             )
         )
     return messages
@@ -405,7 +420,7 @@ def run_mcm_format_checks(
         if pages is None:
             messages.append(CheckMessage("warn", "Could not parse pdfinfo page count."))
         else:
-            counted = pages - config.ai_report_pages   # AI Use Report does not count
+            counted = effective_counted_pages(pdf_path, pages, config)   # AI Use Report does not count
             if counted > limit:
                 messages.append(
                     CheckMessage(
