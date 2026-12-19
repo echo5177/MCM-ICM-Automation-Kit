@@ -1,129 +1,119 @@
-# Judge-Style Review Rubric
+# Judge-Style Review Rubric (Aligned 1:1 with `judge_review_gate.py`)
 
-Use this rubric after the deterministic workflow passes. Score each item from 0 to 5, then revise any item below 4 before final release unless the user explicitly accepts a draft.
+Use this rubric **after** deterministic workflow checks pass. Score all **6 exact machine-readable categories** from `0` to `5`, revise every category below `4` before final release, and bind the final review to the exact submission PDF's SHA-256.
 
-Run this as a multi-role loop, not a single read. Before scoring `Modeling Quality`, `Data And Evidence`, and `Results And Interpretation`, run two passes:
+---
 
-- a **verifier pass** (`nodes/paper_reviewer/prompt_verifier.md`): re-derive the headline numbers and apply the `modeling_methods.md` anti-error checklist. An unresolved BLOCKING finding (a wrong number, a sign/constraint/feasibility bug, data leakage, or a claimed-but-absent analysis) caps those categories below 4.
-- a **construct-validity pass** (`nodes/paper_reviewer/prompt_construct_validity.md`, applying `model_semantic_audit.md`): does each index, weight, and score actually measure what it claims? An unresolved INVALID finding that a conclusion depends on also caps those categories below 4.
+## 1. Multi-Role Review Loop (Run Before Scoring)
 
-The two catch different failures. Correct arithmetic on an invalid construct passes the verifier and still deserves to lose points.
+Do not score in a single superficial read. Execute three complementary passes before assigning scores:
 
-## Two kinds of review: error-finding and alignment
+1. **Verifier pass (`nodes/paper_reviewer/prompt_verifier.md`):** Re-derive headline numbers, sanity-check table identities ($P=V\cdot I$, mass/energy balances, unit prices), and run the `modeling_methods.md` anti-error checklist. Any unresolved **BLOCKING** defect (wrong number, sign/constraint/feasibility bug, data leakage, Summary–Body–Memo numeric drift, or claimed-but-absent analysis) caps `modeling_quality`, `data_evidence`, and `results_interpretation` **below 4**.
+2. **Construct-validity pass (`nodes/paper_reviewer/prompt_construct_validity.md` + `model_semantic_audit.md`):** Verify that every index, weight, proxy, functional form, and threshold actually measures what it claims. Any unresolved **INVALID** construct on which a headline conclusion depends caps `modeling_quality` and `data_evidence` **below 4**.
+3. **Alignment review (error-finding vs. marking alignment):** *Error-finding* asks *"is anything wrong?"*; *alignment* asks *"does what the problem setter expects appear clearly where a judge will look?"* On the first draft — and after each major revision — write a **reference-solution hypothesis** per question *before* reading the paper, then grade `hit / partial / missing` + page number against nine questions:
+   1. Are prompt-stated values used as the baseline? (`modeling_methods.md` Audit 3)
+   2. What planted data or domain structure did the setter include, and did the paper name and model it? (Audit 2)
+   3. How would a reference solution forecast/estimate each core quantity, and were strong predictors ($|r| > 0.8$) screened? (Audit 1)
+   4. Does any step use future information, including implicitly? (Audit 4)
+   5. Do asymmetric penalties, cliffs, or constraints enter the model explicitly? (Audit 5)
+   6. Does every contrasted strategy report its reliability/tail distribution, not just averages? (Audit 6)
+   7. Does every requirement in `reports/requirements.csv` get a clear one-sentence answer located in the body and on Page 1?
+   8. Does any diagnostic scatter/heatmap expose visible clusters, bands, or failure pockets that the model ignored?
+   9. Does *Weaknesses / Future Work* mention an obvious, easily modeled relation that belongs inside the core model?
 
-**Error-finding** asks "is anything in the paper wrong?"; **alignment** asks "does what the
-problem setter expects appear where a judge will see it?". The first raises rigor, the
-second raises agreement with the marking. Neither replaces the other.
+*(Calibration anchor: read COMAP's published **Judges' Commentaries** in The UMAP Journal for similar past problems before writing the alignment hypothesis.)*
 
-The CUMCM Kit measured this in 2026 against the official marking points published after
-the contest: four formal error-finding rounds raised the internal score from 64 to 90 and
-fixed real losses (a truncated required table, a formula error, an over-claimed bound), yet
-the estimated marking-point score only rose from about 68 to about 79. One review that
-questioned the reading of the problem (use the stated initial value, what an emergency
-purchase may be used for) lifted it to about 88 in a single round. Four marking points were
-never raised by any review, because they were not errors: they were expected things that
-were absent.
+**Two review-loop rules:** (a) Page-cutting/polishing rounds may **never** delete the sole evidence behind a Summary claim; (b) when review uncovers a missing analysis (sensitivity, out-of-sample validation, ablation), **generate and fold it into the paper — do not merely flag it**.
 
-**Run an alignment review on the first draft**, and again after each revision. Before
-reading the paper, write a *reference-solution hypothesis* per question, then check the
-paper against it and note hit / partial / missing and the page:
+---
 
-1. Are the values the problem states used as the baseline? (`modeling_methods.md`, audit 3)
-2. What structure did the setter plant in the data? (audit 2)
-3. How would the reference solution forecast each quantity? (audit 1)
-4. Which choices count as using future data, including implicitly? (audit 4)
-5. How should penalty ratios and similar parameters enter the model explicitly? (audit 5)
-6. What validation and reliability will a judge expect for each strategy? (audit 6)
-7. Does every question in the statement ("should ...", "determine ...") get a one-sentence
-   answer a judge can find? (`requirement_checker` holds the table: requirement, what it
-   turns on, answer, section, whether the answer is on the Summary Sheet.)
-8. Does any diagnostic figure show a grouping or a trend the model does not use? A scatter
-   that falls into parallel bands with one regression line drawn through it tells a judge
-   the classes were never modeled (CUMCM 2026, figure 16: three bands, one line, r = 0.49).
-9. Does the weaknesses or future-work section name a relation the paper did not use? Before
-   it stays there, go back and decide whether it belongs in the model. CUMCM 2026 listed
-   "price forecasting that uses the correlation with net load" as future work; it was an
-   official marking point.
+## 2. Exact Six Scored Categories (0–5 Scale)
 
-Calibration material for MCM: COMAP publishes **Judges' Commentaries** on each problem in
-The UMAP Journal. The corpus root that `scripts/measure_award_corpus.py` reads holds the
-2011-2017 issues under `原始文件/` (the 2014 and 2017 issues checked contain the
-commentaries). Read the one for a similar past problem before writing the hypothesis.
+These six keys match `MCM_Workflow_Automation_Kit/mcm_workflow_kit/judge_review_gate.py` and `templates/judge_review.template.md` verbatim. Both **Award Skeleton** (`award_patterns.md`) and **Construct Validity** (`model_semantic_audit.md`) are explicitly folded into their owning gate keys below.
 
-Two disciplines: **page-cutting and polishing rounds may not delete evidence** (before
-removing a figure or section, ask whether it is the only evidence for something the Summary
-claims or a judge expects; the 2026 MCM A entry cut ten pages in the last half hour and its
-section 6 collapsed to a heading while the Summary still promised a Monte Carlo sensitivity
-study); and **a freeze does not freeze a strong signal** (see audit 1).
+### 1. `format_presentation` — Format, Visuals, Submission Integrity & Award Skeleton
+- **Checks:** Official MCM/ICM Summary Sheet layout (title above centered `Summary`, Keywords line); continuous physical page numbering from Page 1 (no post-ToC reset); `>= 12pt` readable font; per-page control number + page number header; zero anonymity leaks (including PDF metadata); zero colored link boxes; zero landscape pages; zero half-empty pages on `contact_sheet.png`; crisp vector figures (`>= 7–8 pt` rendered, zero label collisions, zero missing glyphs, zero template/placeholder leftovers); zero team/tool/worklog traces; AI Use Report placed strictly after References and cleanly formatted.
+- **Award Skeleton coverage:** Carries Restatement, Our Work + full-width workflow diagram (pp. 3–4), Assumptions & Justification, Notation (with units), dedicated Sensitivity Analysis, and Strengths & Weaknesses; first model starts by ~page 7.
+- **Hard caps:** Any `submission_checker` failure or `paper_hygiene_checker` team/tool-trace failure caps `format_presentation` **< 4**.
+- **Anchors:** `5` = publication-grade contest layout, crisp visual hierarchy, zero drift/glitches; `4` = clean, compliant, minor polish only; `<= 3` = layout defects, dense text walls, missing skeleton sections, or submission violations.
 
-## Format And Presentation
+### 2. `problem_fit` — Requirement Coverage, Framing & Deliverables
+- **Checks:** Every requirement in `reports/requirements.csv` answered completely in order; Restatement shows genuine grasp of every sub-task; Summary Sheet opens each task with *what it turns on* + quantitative answer + method clause (answer-first, not method-first); every requested deliverable (Letter, Memorandum, Policy Brief, Article) appears as a standalone, audience-tailored section carrying verified numbers; assumptions pass the **Over-Idealization Test** (`problem_playbook.md`) and are explicitly referenced where used; **Reasons for Model Selection** precede each core model.
+- **Hard caps:** Omitting a required sub-task or executive letter/memo, or assuming away the core trade-off/nonlinearity of the prompt, caps `problem_fit` **<= 2**.
+- **Anchors:** `5` = complete alignment on every sub-task, crisp `turns_on` framing, executive-ready deliverable; `4` = all requirements met cleanly with solid justification; `<= 3` = thin coverage on a task, vague assumptions, or missing rationale.
 
-- Does the first page look like a credible MCM/ICM Summary Sheet?
-- Is the PDF visually clean, with no red link boxes, awkward whitespace, or broken layout?
-- Are figures and tables professional and readable?
-- Submission integrity: does the Summary Sheet's control number match every page header, with
-  no names, school or e-mail anywhere, and the AI report after the references?
-  (`submission_checker` reports these; any failure caps this category below 4.)
-- Any note to the team or tool name in the body ("in this version we fixed...")? One caps this
-  category below 4 (`paper_hygiene_checker` fails on it). Program-log phrasing ("took 14 ms",
-  a script name) reads like a lab notebook; the checker warns.
+### 3. `modeling_quality` — Mathematical Clarity, Model Ladder & Construct Validity
+- **Checks:** Governing equations, state/decision variables, constraints, and solution algorithms are mathematically unambiguous and consistent with code; **Rung-0 baseline + progressive ladder + downward ablation** recorded in `reports/model_ladder.csv` and presented in the paper (complex components kept only when proven to win); every index, proxy, functional form, and threshold passes the **8-item Construct Validity Audit** (`model_semantic_audit.md`) with verified derivative signs and boundary behavior.
+- **Conditional Mechanistic & Derivation Rigor** *(apply strictly for Track A and physical/dynamical Track B & E models)*:
+  - Dimensional homogeneity verified across every equation + explicit units column in Notation;
+  - Initial and boundary conditions stated clearly enough to guarantee uniqueness;
+  - Numerical integrator justified for stiffness (`Radau`/`BDF`) with verified step-size/grid convergence ($< 1\%$ drift on halving);
+  - Analytical/asymptotic/degenerate-case and conservation self-checks executed before results;
+  - Any explicitly requested analytical derivation delivered cleanly in full.
+- **Hard caps:** Unresolved verifier BLOCKING math/sign/constraint bug or unresolved INVALID core construct caps `modeling_quality` **< 4**.
+- **Anchors:** `5` = airtight, parsimonious, construct-valid architecture with proven ladder/ablation gains (and full mechanistic rigor where applicable); `4` = sound math and valid constructs with minor refinements possible; `<= 3` = unjustified black-box/MCDA weights, sign/constraint bugs, or unvalidated complexity.
 
-## Problem Fit
+### 4. `data_evidence` — Data Auditing, Parameter Provenance (L0–L3) & Validation
+- **Checks:** Official dataset underwent forensic auditing (problem-defined validity rules before statistical outliers, multi-sheet Excel inspection, structural zeros vs. missingness, exact key joins, anti-lookahead alignment, reconstructible preprocessing attrition log); external sources are primary, citable, and honestly role-classified (`source_role_checker`); every parameter logged in `reports/param_ledger.csv` with units, provenance tier (`L0–L3`), range, and citation (no magic numbers or `"source-justified assumption"` hand-waving); validation separates **internal feasibility** from **true out-of-sample / pre-update / external benchmark validation**, checking constructs against real-world anchors.
+- **Hard caps:** Documentation/source cards masquerading as `true_dataset`, undocumented magic constants, or circular-only validation caps `data_evidence` **< 4**.
+- **Anchors:** `5` = primary/triangulated data, forensic cleaning, predominantly L2–L3 parameters, rigorous non-circular validation (plus proprietary-data upgrade equation if public proxies limit fit); `4` = real sources and solid validation with minor L0/L1 gaps disclosed; `<= 3` = fabricated/unverified inputs, leakage, or no out-of-sample/external validation.
 
-- Does the paper answer every task in the problem statement?
-- Is there a **Restatement of the Problem** that shows each task was understood?
-- If the problem requested a letter, memorandum, or one-page article, is it present as its own labelled section, addressed to the stated audience, carrying real numbers?
-- Are assumptions justified and connected to the problem?
-- Is the model appropriate for the requested type of solution, and is the **reason for choosing it** stated?
+### 5. `results_interpretation` — Quantitative Clarity, Statistical Rigor, Sensitivity & Honesty
+- **Checks:** Headline quantitative answers (with units and deltas vs. baseline) are prominent and **100% consistent** across Summary Sheet, Body, Tables, Figures, Conclusion, and Executive Deliverable; statistical reporting is complete (exact test + $H_0$, Pearson vs. Spearman, labeled SD/SEM/CI/PI, $\ge 2$ complementary error metrics + % over baseline); uncertainty quantification is treated as a primary result; sensitivity & robustness go beyond bland $\pm 10\%$ bars to uncover named regime shifts, knee points, or error boundaries across $\ge 2$ robustness tracks, with **every sensitivity subsection ending in a concrete consequence or operating boundary**; failure regions ($>10\%$ error pockets) and modest/unfavorable empirical findings are diagnosed honestly rather than hidden.
+- **Hard caps:** Zero honest disclosure of any unfavorable/modest result, failure pocket, or limiting boundary caps `results_interpretation` **< 5** (signals cherry-picking); Summary–Body–Figure–Memo numeric drift or sensitivity stopping at *"the model is robust"* caps **< 4**.
+- **Anchors:** `5` = crystal-clear, drift-free quantitative storytelling, complete stats/UQ, regime-discovering sensitivity with consequences, candid failure-region diagnosis; `4` = solid results, sensitivity, and interpretation with minor polish needed; `<= 3` = inconsistent numbers, unlabeled uncertainty, or generic sensitivity filler.
 
-## Award Skeleton (see `award_patterns.md`)
+### 6. `originality_insight` — Distinguishing Idea, Actionable Decisions & Audit Depth
+- **Checks:** Clear, memorable core idea or named mechanism grounded directly in equations (passes the **Deletion Test** in `problem_playbook.md`); demonstrates real innovation on Tiers 1–5 (controlled comparison, adaptive parameterization, analytical/solver exploit, role-separated coupling, or beyond-prompt physical/economic insight); recommendations are **concrete decisions** (action, owner, trigger threshold, timeline, quantified payoff, cost, failure boundary, monitoring KPI — not topic headings) and include counter-intuitive or myth-busting insights where supported by the math; Limitations are structured as specific operating boundaries & mitigations rather than generic apologies.
+- **Hard caps:** Audits remaining purely at L0–L1 (no structural decomposition L2 or falsifiable mechanistic signature L3) cap `originality_insight` **<= 4** (`5` requires genuine L2/L3 analytical depth or Tier 4–5 insight).
+- **Anchors:** `5` = unmistakable O-grade intellectual signature (L3 falsifiable insight / structural law + crisp decision-ready playbook); `4` = thoughtful, well-differentiated modeling and concrete recommendations; `<= 3` = generic template pipeline, rhetorical novelty, or vague topic-heading advice.
 
-- Does the paper carry the skeleton every sampled O paper had: Restatement, Our Work/contributions, Assumptions and Justification, Notation, a dedicated Sensitivity Analysis, and Strengths and Weaknesses?
-- Does every result that needs a figure have one, and is every figure tied to a requirement or a claim? (O papers: median 0.58 numbered figures per page, P10 0.29. A count is not a goal.)
-- Does the Summary Sheet say, for each requirement, what it turns on and what the answer is, with numbers, before it names methods? Does it admit one limitation and end with Keywords?
-- Does the first model section start by about page 7 (O papers: page 4 at the median, 9 at the latest)?
+---
 
-## Modeling Quality
+## 3. Machine-Readable Output Contract (`reports/workflow/judge_review.md`)
 
-- Is the core model mathematically clear?
-- Are variables, parameters, and solution methods defined?
-- Does the model produce interpretable results, not only numbers?
+`judge_review_gate.py` parses the header of `reports/workflow/judge_review.md` verbatim. Write the exact SHA-256 of the reviewed PDF (`sha256sum` / `Get-FileHash -Algorithm SHA256`), `RELEASE`, and all six `SCORE` lines at the top of the file:
 
-## Data And Evidence
+```markdown
+# Judge-Style Review
 
-- Are data sources real, citable, and role-classified?
-- Are parameters calibrated, derived, or honestly labeled as assumptions?
-- Is validation meaningful rather than only internal consistency?
+PAPER_SHA256: <64-char lowercase hex sha256 of current paper PDF>
+RELEASE: APPROVED
 
-## Results And Interpretation
+SCORE format_presentation: 4
+SCORE problem_fit: 5
+SCORE modeling_quality: 4
+SCORE data_evidence: 4
+SCORE results_interpretation: 4
+SCORE originality_insight: 4
 
-- Are key quantitative results prominent?
-- Do figures and tables support the argument?
-- Are uncertainty and sensitivity analyzed with consequences?
+## Verifier Pass Summary
+- Blocking findings: 0 (list re-derived headline numbers & sanity identities checked)
 
-## Construct Validity
+## Construct Validity Summary
+- Invalid core constructs: 0 (list key indices/proxies audited)
 
-- Does every index, weight, score, and composite measure what its name claims?
-- Are proxies supported by evidence, or at least labelled as assumptions with a sensitivity test?
-- Are functional forms and thresholds justified rather than convenient?
-- Is any correlation being used as if it were a cause?
+## Alignment Review Summary
+- Reference-solution hits / partials / misses per requirement
 
-## Originality And Insight
+## Category Justifications & Revision Notes
+- format_presentation: ...
+- problem_fit: ...
+- modeling_quality: ...
+- data_evidence: ...
+- results_interpretation: ...
+- originality_insight: ...
+```
 
-- Is there a clear idea that distinguishes the solution?
-- Are recommendations **decisions** — action, trigger threshold, owner, horizon, quantified effect, cost, failure conditions, monitoring — rather than topic headings?
-- Are limitations honest without undermining the paper?
+---
 
-## Release Decision
+## 4. Final Release Criteria (`release_stage: final`)
 
-Final release requires:
-
-- deterministic workflow pass;
-- every row of the requirement table answered, located and on the Summary Sheet;
-- visual QA pass;
-- a verifier pass with no unresolved BLOCKING finding;
-- judge-style scores mostly 4 or 5;
-- every missing analysis the review surfaced (sensitivity, out-of-sample validation, baseline/ablation) was **generated and folded in, not just flagged**;
-- a recorded review-round trajectory that is not regressing (`review_trajectory` warns if a revision lowered the average score);
-- no critical format, data, or diagram defect;
-- clear disclosure of unresolved risks.
+Set `RELEASE: APPROVED` only when **all** conditions hold simultaneously:
+- All deterministic workflow nodes pass (zero `fail` in `v1_gate` / `v2_gate`);
+- Every row of `reports/requirements.csv` is answered, located in the body, and stated with numbers on the Summary Sheet;
+- Full contact-sheet and critical-figure Visual QA passed;
+- Verifier pass has zero unresolved BLOCKING findings and Construct Validity pass has zero unresolved INVALID core constructs;
+- All 6 `SCORE` categories meet or exceed the configured minimum (`>= 4` by default), with review trajectory non-regressing (`review_trajectory_report.md`);
+- Missing analyses surfaced in earlier rounds were **generated and folded into the paper**, not left as notes;
+- `PAPER_SHA256` matches the exact final submission PDF; remaining assumptions and risks are candidly disclosed.

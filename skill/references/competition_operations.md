@@ -1,204 +1,141 @@
-# Competition Operations — Running the 4 Days
+# Competition Operations — Official Rules Preflight & Running the 96 Hours
 
-The rest of this Skill governs *what a good paper contains*. This file governs *how the
-work gets done under a deadline*, which is where most teams actually lose the award: a
-correct model that reaches the writer too late still produces a thin paper.
+The rest of this Skill governs *what a good paper contains*. This file is the **single source of truth** for **official COMAP rules preflight** and **how the work gets done under a 96-hour deadline** — where most teams actually lose the award because a correct model reaches the writer too late or breaks a submission rule.
 
-## The first hour belongs to a person
+---
 
-Before any model, a person reads the problem and fills two columns of
-`reports/requirements.csv` for every requirement:
+## 1. Official COMAP Rules Snapshot — VERIFY BEFORE RELYING ON THIS
 
-- `turns_on`: one plain sentence on what the requirement turns on. The trade-off, the
-  quantity that decides the answer, or the ratio or penalty the statement gives and how it
-  enters the decision. "How much to over-buy when a unit short costs five times a unit
-  over", not "a stochastic optimisation with asymmetric penalties".
-- `expected`: what the answer should look like, with a rough size or direction.
+> **This block is a snapshot, not authority.** COMAP updates rules between cycles (page counting, AI disclosure, formatting, file limits). At **Step 0** of every contest, verify the live instructions at `https://www.contest.comap.com/undergraduate/contests/mcm/instructions.php` and record what you found — contest year, contest window, page limit and what it counts, minimum font size, per-page header requirements, anonymity rules, AI disclosure rules and placement, file naming and size cap — in **`reports/rules_snapshot.md`** with source URL and access date.
+>
+> Whenever live official instructions disagree with this snapshot, **the official instructions win** and this file must be updated.
 
-The agent does not write these and does not propose a route until they exist. Three reasons,
-all from the CUMCM 2026 post-mortem:
+**Last checked 2026-09-28 against COMAP's posted 2027 instructions:**
 
-1. A framework chosen in the first ninety minutes by an AI-written plan was never revisited
-   in eight drafts, and no experiment was designed that could have overturned it.
-2. During that contest a "forecast, storage, rolling correction" framework of the same kind
-   was on sale within three hours. A framework an assistant proposes by default is the one
-   thousands of teams receive, and COMAP compares every paper with every other paper on the
-   same problem. What sets a paper apart is a finding specific to this problem, and that
-   starts from someone understanding what the problem turns on.
-3. `expected` is what makes a result informative. A result that differs from it is a finding
-   or a bug, and either way the paper gets a sentence it would not otherwise have ("we
-   expected X; the model gives Y, because ..."). The showcased papers were written this way;
-   ours stated results and never argued.
+- **25-page counted limit** for the entire submission: Summary Sheet, Table of Contents, solution body, reference list, notes, appendices, **code**, and any problem-specific deliverable (letter, memorandum, or article).
+- **Report on Use of AI:** Teams that used any AI tool add a section titled **Report on Use of AI** *after* the end of the report (after References). It has no page limit and **does not count** toward the 25-page limit. Cite AI tools used both in the report and (when required by the active COMAP AI policy) in References.
+- **Typography:** English, readable font of **at least 12-point** type (`submission_checker` fails a document class below `12pt` and warns on smaller `\fontsize`). Never shrink fonts or spacing to fit 25 pages.
+- **Per-page headers & continuous numbering:** **Every page carries the team control number and physical page number at the top.** Keep physical page numbering continuous from Page 1 (Summary Sheet = Page 1); resetting `\setcounter{page}{1}` after the ToC hides 2 pages and caused multiple 2026 O papers to accidentally overrun to 26 pages.
+- **Anonymity:** Zero names of students, advisors, or institutions anywhere — including PDF metadata (`Author`, `Title`, `Creator`) and imported PowerPoint/SVG diagrams. The control number is the sole identifier.
+- **Single PDF deliverable:** Named `<control number>.pdf`, under **25 MB** (COMAP's *Procedures and Tips* recommends 20 MB; the Kit checks 20 MB). Do not attach separate programs, datasets, or spreadsheets; judges do not open them.
+- `submission_checker` enforces the mechanical items above automatically.
 
-Later, each sentence in `turns_on` opens that task's section and its paragraph of the
-Summary Sheet.
+---
 
-**Explaining back.** Before a model goes into the paper, the person explains it without
-notes, in a few sentences: what goes in, what comes out, why this and not something simpler.
-A model that cannot be explained is replaced by one that can. COMAP's judges call adopting a
-complicated component one cannot explain "the classic red herring of the contest".
+## 2. The First Hour Belongs to a Person
 
-**Readers during the contest are teammates only.** The rules forbid help from anyone outside
-the team once the problem is posted, so the fresh reader the post-mortem asks for (someone
-who reads the Summary and the first three pages on day one and says where they got lost) has
-to be a teammate who has not been writing. Before the contest, practice papers can be read
-by anyone.
+Before proposing any model, a human reads the problem and fills two columns of `reports/requirements.csv` for every requirement (including letters/memos):
 
-## The model ladder
+- **`turns_on`**: one plain sentence on what the requirement turns on — the trade-off, binding constraint, ratio, or penalty that decides the answer (e.g., *"how much to over-buy when a unit short costs five times a unit over"*, not *"stochastic optimization with asymmetric penalties"*).
+- **`expected`**: what the answer should look like, with a rough magnitude or direction.
 
-For every modeling requirement the pipeline writes `reports/model_ladder.csv`: rung 0 is the
-naive baseline (a grouped mean, a linear fit, the rule a person would use), and each rung
-above it adds one component, all scored on one metric, out of sample where that applies.
-**A component stays only if it wins**, and the paper prints the comparison, because judges
-do not see the code. `model_ladder` fails when the rung the paper keeps loses to a simpler
-one and no reason is recorded.
+**The agent does not write these two columns and does not propose a modeling route until they exist.** Three empirical reasons (from the CUMCM 2026 post-mortem):
 
-Build it in this order:
+1. An AI-proposed framework adopted in the first 90 minutes went unchallenged through eight drafts and never once stated what its key question turned on.
+2. Default AI frameworks are generic ("forecast + storage + rolling control") — thousands of competing teams receive the same template, and COMAP grades papers comparatively against every other paper on the same problem.
+3. `expected` turns computation into insight: when the model disagrees with expectation, you either catch a bug or earn an O-level narrative sentence (*"we expected X; the model gives Y because..."*).
 
-1. Rung 0 for every requirement before any requirement gets a second rung. A paper with a
-   number for each requirement is an Honorable Mention candidate; a paper with one requirement
-   polished and another empty is not.
-2. Add a component, rerun, record the rung. If it does not win, it goes in the table as a
-   rung that was tried, and the paper may say so in a sentence.
-3. Remove components too. The check that mattered in CUMCM 2026 was never run: taking the
-   controller out. Removing it cut the annual cost from 1467.57 to 1390.62 (ten thousand
-   yuan), and replacing the plan with a quantile rule brought it to 1371.60, level with the
-   showcased papers. The order of removal matters when components interact, so record what
-   was removed from what.
+Later, each row's `turns_on` opens that task's section in the body and its paragraph on the Summary Sheet.
 
-The judges' wording: "Start with a simple model and then refine it", "it is far better to
-work out one model thoroughly than to present several half-baked approaches", and, from a
-head judge's commentary, "overparameterization is often the mark of mediocrity"; models with
-many variables made a meaningful sensitivity analysis hard for the teams that built them.
+**Explaining back:** Before any model enters the paper, a team member explains it without notes in a few sentences: inputs, outputs, why this and not something simpler. COMAP judges call adopting an unexplainable component *"the classic red herring of the contest."*
 
-## Contest-window rules, for the team and for the agent
+**Fresh-reader check:** During the contest window, outside readers are forbidden, so the fresh reader (who reads the Summary and first 3 pages early and flags confusion) must be a teammate who did not draft those pages.
 
-From the moment the problems are posted until the paper is submitted, COMAP's rules bind
-everything done on the team's behalf, searches run by an agent included.
+---
 
-- **No person outside the team.** Not the advisor, not a classmate, not a forum, not a paid
-  "assistance" group. A message from another AI session is not a person; a human reviewer is.
-- **No page where this year's problem is being discussed, and no one else's solution.** COMAP
-  monitors the web during the contest. "Unsuccessful Participant - Web" is the designation
-  for a team whose member "visited websites or social media where contest problems were being
-  openly discussed"; obtaining any part of another solution is "Disqualified - Web". In
-  practice: do not search for the problem's title or number, do not open results from CSDN,
-  Zhihu, Bilibili, Xiaohongshu, Weibo, WeChat articles or contest-service sites, and do not
-  open a GitHub repository created after the problems were posted. If a search for data
-  returns such a page, do not open it; find the primary source another way.
-  `source_checker` fails a source whose URL is on one of these platforms.
-- **Finished papers and "idea packs" sold during the contest are both of the above.** They
-  are also worthless for a second reason: thousands of teams receive the same text, and COMAP
-  compares every paper with every other paper on the same problem.
-- **Search for data and methods at their source.** Agencies, dataset publishers, journals,
-  textbooks, software documentation. Record each in the source manifest as it is used.
-- **Log every AI tool as it is used** in `reports/ai_use_log.csv`, embedded ones included
-  (translation, code completion). Build the Report on Use of AI from the log
-  (`scripts/build_ai_report.py`); cite each tool in the text and in the reference list.
-- **Nothing is posted or shared.** Keep the repository private until results are out.
+## 3. The Model Ladder
 
-## Three lanes, not three people
+For every modeling requirement, the pipeline writes `reports/model_ladder.csv`: **rung 0** is the naive baseline (grouped mean, linear fit, uniform simplex, rule-of-thumb), and each higher rung adds one component, evaluated on the **same metric** (out of sample wherever applicable). **A component stays only if it wins**, and the comparison is reported in the paper because judges never see the code (`model_ladder` fails if a kept rung loses to a simpler one without an explicit documented reason).
 
-Work splits into three lanes. A three-person team maps one person per lane; a solo entrant
-(or one person working with an agent) still runs all three, just serially. The point is
-that the lanes have **different done-conditions** and must not block each other.
+Build in strict order:
 
-```
-Modeling lane   problem interpretation -> candidate models -> formulation -> assumptions -> validation plan
-Coding lane     data -> implementation -> experiments -> figures/tables -> results manifest
-Writing lane    outline -> figure storyboard -> body -> Summary Sheet -> stakeholder deliverable
+1. **Rung 0 for every requirement first** before polishing any single task. A paper with a valid number for every requirement is an Honorable Mention floor; a paper with Task 1 perfected and Task 4 blank is not.
+2. **Add one component at a time**, re-run, log the rung. Rejected rungs stay in the table and earn a concise justification sentence.
+3. **Ablate downward too — remove the main component.** In the CUMCM 2026 post-mortem, removing the elaborate controller improved total cost by 5.2%, and a direct quantile rule matched showcased papers — yet 20 sensitivity sweeps never tested *"with vs. without the controller."* Record ablation order when components interact.
+
+---
+
+## 4. Contest-Window Integrity Rules (Team and Agent)
+
+From problem release until submission, COMAP rules govern every action taken on the team's behalf, including agent searches:
+
+- **No human outside the team:** Not advisors, classmates, forums, or paid services.
+- **No contest discussion pages or other teams' solutions:** COMAP actively monitors the web (*"Unsuccessful Participant - Web"* / *"Disqualified - Web"*). Do not search the problem title/number; never open CSDN, Zhihu, Bilibili, Xiaohongshu, Weibo, Reddit, Quora, Math.SE, WeChat articles, contest-service sites, or GitHub repos created after problem release. `source_checker` fails any URL on blocked discussion hosts (and scans both manifests and `.tex`/`.bib` files).
+- **Primary sources only:** Agencies, dataset repositories, peer-reviewed journals, textbooks, official engineering/software documentation. Record every source in `data/data_source_manifest.csv` as it is used.
+- **Log every AI tool as it is used** in `reports/ai_use_log.csv` (including LLMs, translators, code copilots, and any illustrative image generator). Generate the draft Report on Use of AI from the log via `scripts/build_ai_report.py`.
+- **Keep the repo private** until official contest results are announced.
+
+---
+
+## 5. Three Lanes & The Handoff Contract
+
+Work divides into three lanes with independent done-conditions (even for a solo entrant or human + agent):
+
+```text
+Modeling lane   problem interpretation -> candidate routes -> formulation -> assumptions -> validation plan
+Coding lane     data audit -> implementation -> model ladder -> experiments -> figures/tables -> results ledger
+Writing lane    outline -> figure storyboard -> body draft -> Summary Sheet -> executive letter/memo
 ```
 
-The writing lane must start before the modeling lane finishes. Waiting for final numbers
-before drafting is the most common way to end up with 14 thin pages: the structure,
-notation, assumptions, and figure captions can all be written against *placeholders that
-are clearly marked as such* and filled in as results land.
+Start the **Writing lane** before the **Modeling lane** finishes. Waiting for final numbers before drafting causes thin 14-page papers; draft structure, notation, assumptions, and figure frames early against **visibly marked placeholders** (`[TBD: ...]`) and bind final numbers automatically via `scripts/export_ledger_tables.py` and `result_checker`.
 
-## The handoff contract
-
-Every time work crosses lanes, it carries these fields. A number without them is not
-usable and will be mis-stated in the paper:
+### Handoff Contract (Mandatory Whenever Numbers Cross Lanes)
 
 | Field | Why |
 | --- | --- |
-| What it is | the quantity, in words |
-| Units | the single most common source of silent error |
-| Provenance | which script, which data, which parameter set produced it |
-| Status | draft / validated / final — the writer must know if it can be quoted |
-| Uncertainty | spread, interval, or "point estimate only" |
-| Interpretation | what it means for the problem, in one sentence |
-| Known risks | what could still change it |
+| **Quantity** | Exact name in words and symbol |
+| **Units** | Single most common source of silent 10×–3600× errors |
+| **Provenance** | Script, dataset/version, and parameter set that generated it |
+| **Status** | `draft` / `validated` / `final` — prevents provisional numbers leaking into Summary |
+| **Uncertainty** | 95% CI, IQR, VaR, or explicit *"point estimate only"* |
+| **Interpretation** | One sentence on what it means for the decision |
+| **Known risks** | What assumption or pending check could still move it |
 
-Mark anything not yet final so it is visibly a placeholder in the draft. An unmarked
-provisional number that survives into the Summary is a scoring defect.
+---
 
-## Contest clock
+## 6. Contest Clock (Fractional Milestones)
 
-Derive the milestones from the *actual* contest window recorded in
-`reports/rules_snapshot.md`, not from a hardcoded schedule. As fractions of the total
-window:
+Compute exact clock timestamps from the real window in `reports/rules_snapshot.md`:
 
 | Progress | Milestone |
 | --- | --- |
-| ~10% | problem chosen; every sub-problem written as input / output / decision variable / objective / constraint |
-| ~20% | data in hand and audited; assumptions drafted; figure storyboard sketched |
-| ~35% | a deliberately crude **baseline** for *every* requirement, end to end, each producing a number (rung 0 of the model ladder) |
-| ~50% | the real model runs; first real figures exist |
-| ~65% | complete draft of the body, placeholders marked |
-| ~80% | validation, sensitivity, and uncertainty complete; results frozen |
-| ~90% | Summary Sheet and the stakeholder deliverable written against final numbers |
-| ~95% | **freeze** — no new modeling; only defect fixes, layout, and proofreading |
-| 100% | rules re-check, AI report, `release_stage: final`, full gate (control numbers, page count, upload name), release packet |
+| **~10%** | Problem chosen; human fills `turns_on`/`expected` in `requirements.csv`; every sub-problem mapped to input / output / decision variable / objective / constraint |
+| **~20%** | Official data audited (or parameter table started); assumptions drafted; figure storyboard sketched; 2–3 genuinely distinct candidate routes outlined |
+| **~35%** | **Rung 0 naive baseline running end-to-end for EVERY requirement**, producing real numbers in `model_ladder.csv` |
+| **~50%** | Core models implemented, benchmarked against Rung 0, first real figures rendered |
+| **~65%** | Complete body draft compiling on the official template, placeholders explicitly tagged |
+| **~80%** | Validation, sensitivity/regime discovery, uncertainty, and ablations complete; results frozen |
+| **~90%** | Summary Sheet and executive deliverable (letter/memo) written directly from final numbers |
+| **~95%** | **Freeze** — no new modeling; only defect fixes, cross-section consistency, Visual QA, proofreading |
+| **100%** | Rules re-check, AI Use Report (`build_ai_report.py`), switch `release_stage: final`, final judge review bound to `PAPER_SHA256`, full green v2 gate, `create_release_packet.py` |
 
-The baseline at ~35% matters more than it looks: it converts "we have a plan" into "we
-have a number", and a team that has never produced a number by the one-third mark is
-usually the team that submits an incomplete paper.
+Hitting **Rung 0 by ~35%** converts *"we have a plan"* into *"we have working numbers"* and prevents unfinished submissions.
 
-## Freeze discipline
+---
 
-After the freeze point, a new idea is a liability, not an improvement. Past freeze, only:
+## 7. Freeze Discipline, Page-Cut Triage & Draft-vs-Final
 
-- defects that make a claim wrong;
-- missing required deliverables;
-- layout, captions, and proofreading;
-- the AI use report and submission mechanics.
+### Past Freeze (~95%)
+Allow **only**: (1) defects that make a numerical/logical claim wrong, (2) missing required deliverables, (3) layout, captions, consistency, and proofreading, (4) AI Use Report and submission mechanics. Everything else moves to *Future Work* — unvalidated last-hour model changes invalidate numbers across the entire paper. *(Exception: if a diagnostic uncovers a strong unmodeled predictor $|r| > 0.8$ or a factual bug before final freeze, fix it — see `modeling_methods.md` Audit 1.)*
 
-Anything else goes in Future Work. A model improvement landed in the last hours is
-unvalidated by definition, and it invalidates every number already written into the paper.
+### Page-Cut Triage (When Over 25 Counted Pages)
+Never shrink fonts below `12pt` or delete the sole evidence backing a Summary claim. Cut strictly in this order, re-checking Summary against Body after each cut:
+1. Repeated explanations and restated assumptions;
+2. Thin subsections merged cleanly into neighbors;
+3. Oversized figures resized or combined into multi-panel grids (staying legible at 100% zoom);
+4. Secondary narrative details — **never** cut a required deliverable, sensitivity consequence, or number cited on Page 1.
 
-### Page-cut triage
+### `draft` vs. `final` Stage
+Keep `"release_stage": "draft"` in `workflow_config.json` while iterating so rebuilds only warn on stale `PAPER_SHA256` bindings. Flip to `"final"` **once** on the frozen submission PDF, complete the multi-role judge review bound to that exact `PAPER_SHA256`, achieve `NO KNOWN DEFECTS` in `v2_gate`, and build the release packet.
 
-Going over 25 pages late is common, and the cut is where papers break. The 2026 MCM A entry
-found itself ten pages over in the last half hour; its section 6 collapsed to a heading while
-the Summary still claimed a Latin-hypercube Monte Carlo sensitivity study. Cut in this order,
-and re-read the Summary against the body after every cut:
+---
 
-1. repeated explanation and restated assumptions;
-2. thin subsections merged into their neighbours;
-3. figures resized or combined (never below legibility);
-4. only then results, and never a result the Summary cites or a judge expects.
+## 8. Pre-Contest Preparation Checklist
 
-Do not buy pages with smaller fonts or tighter spacing: COMAP requires at least 12-point type.
+Build all of these *before* problems drop:
+- Compiling LaTeX skeleton (`templates/paper_main.template.tex`) with Summary Sheet header, continuous physical page numbering, per-page control-number header, tuned float parameters, and clean `booktabs` notation/parameter table macros;
+- Shared `src/figure_style.py` (`templates/figure_style.template.py`) fixing palette, typography, PDF+PNG export, and US Letter widths;
+- Ledger templates (`requirements.csv`, `model_ladder.csv`, `param_ledger.csv`, `ai_use_log.csv`, `data_source_manifest.csv`) wired to `scripts/export_ledger_tables.py`;
+- Kit checks running green on the empty scaffold (`scripts/new_problem.py`).
 
-### Draft, then final
-
-Keep `release_stage: draft` in the config while drafting: the judge review is bound to the
-PDF's SHA-256 and every rebuild voids it, so a draft only warns. Switch to `final` once, for
-the submission build, then review that PDF, bind the review to it, and run the full gate.
-
-## What to prepare before the contest opens
-
-Nothing in this list requires knowing the problem, and all of it is expensive to build
-under time pressure:
-
-- the LaTeX skeleton on the official template, compiling, with the Summary Sheet header,
-  running header, caption setup, and float parameters already tuned;
-- the figure style: palette, fonts, sizing, export settings, and a reusable caption pattern;
-- table styles for a notation table and a parameter table;
-- a data-audit and results-manifest scaffold;
-- the Kit's checks running green on the empty skeleton;
-- editable figure sources (SVG/JSON/diagram code) organised so a figure can be revised in
-  minutes rather than redrawn.
-
-Related: [[award_patterns]] for what the finished paper must contain, `paper_standards.md`
-for layout rules, `judge_rubric.md` for the release decision.
+Related: `award_patterns.md` (empirical O-paper benchmarks & skeleton), `problem_playbook.md` (Hours 0–6 A–F routing), `paper_standards.md` (layout & drafting), `judge_rubric.md` (release review).

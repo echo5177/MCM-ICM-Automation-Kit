@@ -7,24 +7,26 @@ definition, so any rule that fires on them is suspect. Several conventions also 
 between the two contests (MCM papers label every assumption with a "Justification", which
 CUMCM award papers never do), so nothing is ported without being measured here first.
 
-    python scripts/measure_award_corpus.py
-    python scripts/measure_award_corpus.py --root "D:/documents/MCM&ICM/历年美赛优秀论文" --out reports/award_corpus_measurements.md
+    python scripts/measure_award_corpus.py --root /path/to/o-papers --out reports/award_corpus_measurements.md
+    python scripts/measure_award_corpus.py --root /path/to/o-papers --root-2026 /path/to/2026-o-papers
 
 Only papers with a usable text layer are measured (>= 12 pages, >= 3000 words), from 2018
-on. The report lists per-feature distributions; the Kit's thresholds cite it.
+on. The report lists per-feature distributions (overall, 2018-2025 vs 2026, and per track A-F);
+the Kit's thresholds cite it.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import statistics
 import subprocess
 from pathlib import Path
 import sys
 
-DEFAULT_ROOT = Path("D:/documents/MCM&ICM/历年美赛优秀论文")
-DEFAULT_ROOT_2026 = Path("D:/documents/MCM&ICM/2026O奖范文")
+DEFAULT_ROOT = Path(os.environ.get("MCM_CORPUS_ROOT", ""))
+DEFAULT_ROOT_2026 = Path(os.environ.get("MCM_CORPUS_2026_ROOT", ""))
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "MCM_Workflow_Automation_Kit"))
 
@@ -209,27 +211,47 @@ def papers_2026(base: Path) -> list[tuple[Path, str, str]]:
 
     COMAP published them as scans with no text layer. They were rebuilt page for page as
     LaTeX (same page count and page breaks, text retyped from the scans), so page-level and
-    word-level features are measurable; typography is not the original's. The problem letter
-    comes from the folder that holds each scanned original.
+    word-level features are measurable; typography is not the original's. Supports both the
+    organized '带源码的可编辑的上面的范文/<X>题/<team>/*_可编辑.pdf' tree and the older
+    '新生成后的文件夹' layout.
     """
-    rebuilt = base / "新生成后的文件夹"
-    if not rebuilt.is_dir():
+    if not base or not str(base).strip() or not base.is_dir():
         return []
-    letter_of: dict[str, str] = {}
-    for folder in base.iterdir():
-        match = re.search(r"美赛([A-F])题", folder.name)
-        if match and folder.is_dir():
-            for scan in folder.glob("*.pdf"):
-                letter_of[scan.stem] = match.group(1)
     found: dict[str, tuple[Path, str, str]] = {}
-    for pdf in sorted(rebuilt.rglob("*.pdf")):
-        rel = pdf.relative_to(rebuilt).as_posix()
-        # The finished PDFs sit one level down at most; work folders hold drafts and sample pages.
-        if rel.count("/") > 1 or re.search(r"源码|进行中|重建中|样页", rel):
-            continue
-        team = re.search(r"(\d{7})", pdf.name)
-        if team and team.group(1) in letter_of and team.group(1) not in found:
-            found[team.group(1)] = (pdf, team.group(1), letter_of[team.group(1)])
+
+    # Primary layout: 带源码的可编辑的上面的范文/<A-F>题/<7-digit team>/<team>_可编辑.pdf
+    organized = base / "带源码的可编辑的上面的范文"
+    if organized.is_dir():
+        for track_dir in sorted(organized.iterdir()):
+            m_track = re.match(r"^([A-F])题$", track_dir.name)
+            if not m_track or not track_dir.is_dir():
+                continue
+            letter = m_track.group(1)
+            for team_dir in sorted(track_dir.iterdir()):
+                if not team_dir.is_dir() or not re.fullmatch(r"\d{7}", team_dir.name):
+                    continue
+                team = team_dir.name
+                candidates = sorted(team_dir.glob(f"{team}*可编辑*.pdf")) or sorted(team_dir.glob("*.pdf"))
+                if candidates and team not in found:
+                    found[team] = (candidates[0], team, letter)
+
+    # Legacy fallback layout: 新生成后的文件夹
+    rebuilt = base / "新生成后的文件夹"
+    if rebuilt.is_dir():
+        letter_of: dict[str, str] = {}
+        for folder in base.iterdir():
+            match = re.search(r"美赛([A-F])题", folder.name)
+            if match and folder.is_dir():
+                for scan in folder.glob("*.pdf"):
+                    letter_of[scan.stem] = match.group(1)
+        for pdf in sorted(rebuilt.rglob("*.pdf")):
+            rel = pdf.relative_to(rebuilt).as_posix()
+            if rel.count("/") > 1 or re.search(r"源码|进行中|重建中|样页", rel):
+                continue
+            team = re.search(r"(\d{7})", pdf.name)
+            if team and team.group(1) in letter_of and team.group(1) not in found:
+                found[team.group(1)] = (pdf, team.group(1), letter_of[team.group(1)])
+
     return sorted(found.values(), key=lambda item: (item[2], item[1]))
 
 
@@ -242,34 +264,39 @@ def dist(values: list[float]) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--root", default=str(DEFAULT_ROOT))
+    parser.add_argument("--root", default=str(DEFAULT_ROOT) if str(DEFAULT_ROOT) else "",
+                        help="Root directory of historical O papers (or set MCM_CORPUS_ROOT).")
     parser.add_argument("--out", default=str(REPO / "reports" / "award_corpus_measurements.md"))
     parser.add_argument("--min-year", type=int, default=2018)
     parser.add_argument("--compare", nargs="*", default=[], help="Extra PDFs (our own papers) measured the same way")
-    parser.add_argument("--root-2026", default=str(DEFAULT_ROOT_2026),
-                        help="Folder of the 2026 O papers: scanned originals in '2026美赛X题...' folders, "
-                             "text-layer rebuilds under '新生成后的文件夹'. Skipped when absent.")
+    parser.add_argument("--root-2026", default=str(DEFAULT_ROOT_2026) if str(DEFAULT_ROOT_2026) else "",
+                        help="Folder of rebuilt 2026 O papers (or set MCM_CORPUS_2026_ROOT). Skipped when absent.")
     args = parser.parse_args()
-    root = Path(args.root)
     rows = []
-    for pdf in sorted(root.rglob("*.pdf")):
-        rel = pdf.relative_to(root).as_posix()
-        if re.search(r"UMAP|翻译|解析|Problem_C|solutions|/(?:19|20)\d\d(?:MCM|ICM|mcm)", rel):
-            continue
-        year, problem = classify(rel)
-        if year is None or year < args.min_year:
-            continue
-        rec = measure(pdf)
-        if rec is None:
-            continue
-        rec.update(rel=rel, year=year, problem=problem)
-        rows.append(rec)
-    for pdf, team, problem in papers_2026(Path(args.root_2026)):
-        rec = measure(pdf)
-        if rec is None:
-            continue
-        rec.update(rel=f"2026_{problem}_O/{team} (rebuilt)", year=2026, problem=problem)
-        rows.append(rec)
+    if args.root and Path(args.root).is_dir():
+        root = Path(args.root)
+        for pdf in sorted(root.rglob("*.pdf")):
+            rel = pdf.relative_to(root).as_posix()
+            if re.search(r"UMAP|翻译|解析|Problem_C|solutions|/(?:19|20)\d\d(?:MCM|ICM|mcm)", rel):
+                continue
+            year, problem = classify(rel)
+            if year is None or year < args.min_year:
+                continue
+            rec = measure(pdf)
+            if rec is None:
+                continue
+            rec.update(rel=rel, year=year, problem=problem)
+            rows.append(rec)
+    if args.root_2026:
+        for pdf, team, problem in papers_2026(Path(args.root_2026)):
+            rec = measure(pdf)
+            if rec is None:
+                continue
+            rec.update(rel=f"2026_{problem}_O/{team} (rebuilt)", year=2026, problem=problem)
+            rows.append(rec)
+    if not rows:
+        print("No corpus PDFs found. Pass --root and/or --root-2026 (or set MCM_CORPUS_ROOT / MCM_CORPUS_2026_ROOT).")
+        return 1
 
     def col(key):
         return [float(r[key]) for r in rows]
@@ -354,12 +381,35 @@ def main() -> int:
         ("First model section page", "first_model_page", None),
         ("Numbered figures per counted page", None,
          lambda r: r["figures"] / r["counted"] if r["figures"] and r["pages"] <= 40 else None),
+        ("Tables per paper", "tables", None),
         ("Contrast words per 10k", "contrast_rate", None),
         ("Reasoning words per 10k", "reasoning_rate", None),
         ("Semicolons per 10k", "semicolon_rate", None),
         ("AI report section (share)", None, lambda r: 1.0 if r["ai_report"] else 0.0),
     ):
         lines.append(f"| {label} | {med(old, key, fn)} | {med(new, key, fn)} |")
+    lines += [
+        "",
+        "## Per track (A–F medians)",
+        "",
+        "| Track | n (2026) | Counted pp | First model p. | Figs/pp | Tables | Words/pp | Summary words | Summary nums |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for letter in ("A", "B", "C", "D", "E", "F"):
+        grp = [r for r in rows if r["problem"] == letter]
+        if not grp:
+            continue
+        n26 = sum(1 for r in grp if r["year"] == 2026)
+        def m_short(key, fn=None) -> str:
+            vals = [fn(r) if fn else r[key] for r in grp]
+            vals = [float(v) for v in vals if v is not None]
+            return f"{statistics.median(vals):.2f}" if vals else "n/a"
+        lines.append(
+            f"| {letter} | {len(grp)} ({n26}) | {m_short('counted')} | {m_short('first_model_page')} | "
+            f"{m_short(None, lambda r: r['figures'] / r['counted'] if r['figures'] and r['pages'] <= 40 else None)} | "
+            f"{m_short('tables')} | {m_short('median_words_page')} | {m_short('summary_words')} | "
+            f"{m_short('summary_numbers')} |"
+        )
     lines += [
         "",
         "## Per paper",

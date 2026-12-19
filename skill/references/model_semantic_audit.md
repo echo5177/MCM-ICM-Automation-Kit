@@ -1,69 +1,65 @@
 # Model Semantic Audit — Does the Math Mean What You Say It Means?
 
-`modeling_methods.md` catches errors *inside* the math: sign flips, constraint direction,
-leakage, infeasible rounding, unit mismatches. This reference covers the failure it cannot
-see — math that runs correctly and still measures the wrong thing.
+`modeling_methods.md` catches errors *inside* the math: sign flips, constraint direction, leakage, infeasible rounding, and unit mismatches. This reference covers the failure it cannot see — **math that runs cleanly, converges, and still measures the wrong thing.**
 
-This is the highest-value review a judge performs and the one automation cannot do for you.
-A model can be dimensionally consistent, numerically converged, and completely meaningless.
+This is the highest-value review a judge performs and the one deterministic checkers cannot do for you. A model can be dimensionally consistent, numerically converged, and conceptually meaningless.
 
-## The case that motivates this file
+---
 
-A real award-winning MCM paper (2023 Problem B, team 2316192) set the AHP pairwise
-comparison weights for *Biodiversity*, *Environmental Quality*, *Economic Benefit*, and
-*Difficulty of Implementation* by counting **Google Scholar search hits** — "Biodiversity"
-returned about 47.7 million indexes, "Environmental Quality" about 13.1 million, and the
-ratio was used to weight the criteria.
+## 1. The Case That Motivates This File
 
-Search-hit counts measure how much literature exists, how broad a phrase is, and how a
-database indexes it. They do not measure how much a criterion should matter to a
-conservation policy decision. The arithmetic is fine. The construct is not. This passed
-judging — do not assume a defect like this will be caught for you.
+A real award-winning MCM paper (2023 Problem B, team `2316192`) set its AHP pairwise comparison weights for *Biodiversity*, *Environmental Quality*, *Economic Benefit*, and *Difficulty of Implementation* by counting **Google Scholar search hits** — *"Biodiversity"* returned ~47.7M results, *"Environmental Quality"* ~13.1M, and the ratio set the criteria weights.
 
-## The audit
+Search-hit counts measure publication volume, phrase breadth, and indexing scope — **not** how much a criterion should matter to a conservation decision. The arithmetic was fine; the construct was invalid. Never assume this defect gets caught for you.
 
-Run this on every quantity that stands in for a real-world concept.
+---
 
-1. **Construct validity.** Does this number actually represent the concept it is named
-   after? Write the sentence "X is a valid measure of Y because ..." and see whether it
-   survives being read aloud. If the justification is "it was available", say so in the
-   limitations instead of implying it measures Y.
-2. **Proxy validity.** When a proxy stands in for an unmeasurable quantity, what evidence
-   links proxy to target? Cite it, or show a correlation on real data, or label it an
-   assumption with a sensitivity test attached. Popularity, search volume, and word
-   frequency are *especially* weak proxies for importance, value, or priority.
-3. **Causal direction.** Does the model use a correlation as if it were a cause? If the
-   recommendation implies intervening on a variable, the evidence has to support that
-   intervening changes the outcome, not merely that the two move together.
-4. **Functional form.** Why *this* function? A weight defined as `sin α`, an exponential
-   decay, or a logistic curve needs a reason beyond convenient shape. State what the form
-   implies mechanistically, and test at least one alternative form to show the conclusion
-   is not an artifact of the curve you happened to pick.
-5. **Monotonicity and boundary behavior.** Push every input to its extremes — zero, very
-   large, the ends of the feasible range. Does the output stay finite, stay in physical
-   bounds, and move in the direction reality would? Report what happens at the boundary.
-6. **Scale and commensurability.** Quantities being added, averaged, or weighted must be
-   commensurable. Normalize before combining, and never sum raw values in different units
-   or on different scales.
-7. **Threshold provenance.** Every classification cut, tier boundary, and "high/medium/low"
-   split needs a source: data-driven (quantile, clustering, changepoint), literature, or
-   an explicitly labelled modeling choice tested for sensitivity. A round number chosen for
-   convenience is a modeling choice — label it.
-8. **Robustness to a reasonable alternative.** Swap the proxy or the functional form for a
-   defensible alternative and re-run. If the qualitative conclusion flips, the conclusion
-   belongs to the choice, not to the data — disclose that prominently.
+## 2. Pre-Modeling Construct Disentanglement
 
-## How to report it
+Before writing Equation (1), check whether a single word in the prompt actually hides **two distinct mechanisms** that behave oppositely under intervention:
 
-Every construct that fails an item above gets one of:
+- **Performance vs. Popularity** (Track C: judge skill vs. fan charisma/media pull — confounding them makes rule evaluation circular);
+- **Automation Capability vs. Human-Value Need** (Track F: high AI capability does not imply job elimination if human oversight/authenticity remains indispensable);
+- **Substitution vs. Augmentation / Infrastructure Pull** (Track F: technological progress simultaneously displaces routine tasks and expands elastic demand or upstream labor);
+- **Expected Cost vs. Tail Risk / Schedule Variance** (Track B/D: destructive discrete failures drive financial CVaR while continuous downtime drives schedule slip);
+- **Internal Feasibility vs. Out-of-Sample Predictive Accuracy** (Track C: satisfying elimination inequalities in-sample is an identity, not predictive validation).
 
-- a **fix** (use a defensible measure instead), or
-- an **explicit assumption** in the assumptions section, referenced where it is used, with
-  a sensitivity test showing how much the conclusion depends on it, or
-- a **stated limitation** that names the specific threat to validity.
+If a concept splits cleanly into two orthogonal mechanisms, represent them as separate variables or paired diagnostic axes rather than collapsing them into one opaque score.
 
-Silence is the only unacceptable option. Judges reward honesty about a weak proxy far more
-than they punish having one; they punish presenting a weak proxy as if it were a measurement.
+---
 
-Related: [[modeling_methods]] for the mechanical error checklist, `judge_rubric.md` for how
-this feeds the `modeling_quality` and `data_evidence` scores.
+## 3. The 8-Item Construct-Validity Audit
+
+Run this on every index, weight, score, utility, or composite quantity that stands in for a real-world concept (pairs directly with `nodes/paper_reviewer/prompt_construct_validity.md`):
+
+1. **Construct validity.** Does this number represent the concept it is named after? Read aloud: *"X is a valid measure of Y because..."* If the real reason is *"it was available"*, declare it as a limitation rather than pretending it measures Y.
+2. **Proxy validity.** What empirical or mechanistic evidence links proxy to target? Cite a source, validate on real data, or label it explicitly as an ordinal/relative proxy with sensitivity attached. Search volume, social media mentions, and raw word frequency are weak proxies for importance, quality, or priority (and often conflate scandal with positive support).
+3. **Causal direction.** Does the model treat correlation as causation? If a recommendation proposes intervening on $X$ to move $Y$, justify why the relationship survives intervention (accounting for confounders, selection bias, and the Lucas critique / behavioral adaptation).
+4. **Functional form & sign check.** Why *this* exact equation ($\sin\alpha$, exponential decay, logistic curve, softplus)? State its mechanistic meaning, verify that **every derivative's sign matches the prose claim** (even 2026 O papers occasionally flipped a sign in a dynamic reweighting formula so it moved opposite to the text!), and test at least one alternative form to prove conclusions are not artifacts of a convenient curve.
+5. **Monotonicity & boundary behavior.** Push every input to its extremes ($0$, $\infty$, feasibility limits). Does the output stay finite, respect physical bounds, and move in the direction reality demands? Report limiting behavior explicitly.
+6. **Scale & commensurability.** Quantities added, averaged, or weighted must share scale and units. Normalize explicitly before combining — never add raw dollars, tons, hours, and dimensionless ratios.
+7. **Threshold provenance.** Every classification cut, tier boundary, or quadrant split (`high/medium/low`, `0.5` crosshairs, `VQI >= 0.75`) requires provenance: data-driven (quantile, changepoint, Pareto knee), engineering/policy standard, or an explicitly labeled modeling choice with boundary-distance sensitivity.
+8. **Robustness to a reasonable alternative.** Swap the proxy or functional form for a defensible alternative and re-run. If the qualitative policy flips, the finding belongs to your modeling choice rather than the data — disclose that prominently.
+
+---
+
+## 4. Prose & Visual Domain Semantics
+
+Verify that your narrative framing and visuals do not contradict the math:
+
+- **Named mechanisms match equations:** Coined memorable names (*Voltage Cliff*, *Waste Zone*, *Survival Cliff*, *Green Cost Paradox*) earn high originality marks *only* when anchored to an exact mathematical threshold or sign result.
+- **No semantic smuggling in charts:** Never interpret radar polygon area as a composite score (area depends on axis order); never draw one regression line across visibly separated clusters; never present an illustrative AI-rendered concept image as empirical evidence.
+
+---
+
+## 5. How to Report Audit Outcomes
+
+Every construct that fails an item above receives one of three treatments:
+
+1. **Fix it** (replace with a defensible mechanistic or data-backed measure);
+2. **Promote it to an explicit assumption** in *Assumptions and Justifications*, referenced where used, paired with a sensitivity test quantifying how far conclusions can move; or
+3. **State it as a specific limitation** naming the exact validity threat and directional bias.
+
+Silence is the only unacceptable option. Judges reward candor about an imperfect proxy far more than they penalize having one; they penalize disguising a weak proxy as a ground-truth measurement.
+
+Related: `modeling_methods.md` (mechanical error checklist & L0–L3 audits), `judge_rubric.md` (how Construct Validity maps into `modeling_quality` and `data_evidence` scores).

@@ -1,176 +1,97 @@
-# Paper Standards
+# Paper Standards — Layout, Summary Sheet, Deliverables & Consistency
 
-## MCM/ICM Format
+This file governs **how to draft, structure, typeset, and polish the submission** (Hours 36–88). For empirical O-corpus measurements, see `award_patterns.md`. For live COMAP rules and submission caps, see `competition_operations.md`.
 
-A contest paper should look like a submission, not a generic article. Use a clean Summary Sheet, team number treatment, professional spacing, hidden link borders, consistent captions, and dense but readable pages.
+---
 
-Minimum checks:
+## 1. Template, Page Numbering & Length Discipline
 
-- Summary Sheet appears before the table of contents.
-- The first page is not a generic title page.
-- Hyperlinks do not show colored boxes in the PDF.
-- Section titles are compact and professional.
-- Captions name the figure or table. O papers: median 7 words; 15% add a second sentence
-  and 13% run past 40 words, so a one-line takeaway is acceptable, but the interpretation
-  belongs in the text that leads into the figure.
-- Tables fit the page and avoid excessive empty space.
-- References and AI-use disclosure are present when required.
+- **Build on the official COMAP Summary Sheet layout:** Use `templates/paper_main.template.tex` (or the year's official COMAP template if provided), preserving the three-column `<Year> MCM/ICM Summary Sheet` header (`Problem Chosen` / `<Year> MCM/ICM Summary Sheet` / `Team Control Number`), paper title, and centered **Summary** heading. Never place the word "Summary" above the title or open with a generic article title page.
+- **Continuous physical page numbering (mandatory):** Keep physical page numbering continuous from Page 1 (Summary Sheet = Page 1, ToC = Page 2, Introduction = Page 3, ...). **Never** insert `\setcounter{page}{1}` after the Table of Contents — doing so hides 2 counted pages and caused multiple 2026 O papers to accidentally overrun COMAP's 25-page limit. Put both the team control number and physical page number in the top header of every page after Page 1.
+- **Develop the full counted allowance cleanly:** As measured in `award_patterns.md`, O papers under the 25-page rule run 22–26 counted pages (median 25 total; none under 22). A 12–15 page paper is under-developed, not concise — fill the gap by strengthening thin answers (data auditing, validation, ablations, sensitivity consequences), never by padding unrequested topics.
+- **Never shrink fonts below `12pt`:** COMAP mandates at least 12-point readable font (`submission_checker` fails `< 12pt` document classes and warns on smaller `\fontsize`). Trim repetition via page-cut triage (`competition_operations.md`), never by cramping typography.
+- **Zero worklog / code-report phrasing:** Team notes (`"in this version we fixed..."`), tool names (`"the Kit"`), script filenames (`.py`/`.m`), solver flags (`method="highs"`), and millisecond runtimes never appear in O papers (`0/188`) and are caught by `paper_hygiene_checker`.
 
-## Official Template and Length (mandatory)
+---
 
-- If the repository contains an official COMAP template (e.g. `MCM-ICM_Summary.tex`,
-  `summary.tex`, or `MCM-ICM_Summary.docx`), BUILD ON IT. Reuse its Summary Sheet header
-  (the three-column "Problem Chosen / 2026 MCM/ICM Summary Sheet / Team Control Number"
-  block) and its preamble; do not hand-roll a substitute summary page.
-- O papers under the 25-page rule run 22 to 26 pages in total, most of them exactly 25. A
-  12-15 page paper is under-developed, not concise. COMAP sets no minimum length, so the
-  point is not the count: a short paper has usually answered some requirement thinly. Find
-  that requirement and develop its answer (its data treatment, its validation, its
-  sensitivity). Pages spent on something the problem did not ask for are not depth; the
-  CUMCM 2026 entry gave body pages to three analyses no question requested while its key
-  question got three.
-- If the problem asks for a letter, memorandum, one-page article, or similar artifact,
-  it is a **graded deliverable, not page filler**. Write it as its own clearly labelled
-  section, addressed to the stated audience, carrying the model's actual numbers. O papers
-  end with exactly this section when the problem requests it (2023 C "Letter", 2025 C
-  "Memorandum"). Omitting it forfeits problem-fit credit no matter how good the model is.
-- **Recommendations must be decisions, not topics.** "Strengthen reserve management",
-  "optimize transport", and "plan tourist routes" are subject headings, not advice — a
-  decision-maker cannot act on them, and award papers lose points here. Every recommendation
-  needs: the specific action; the model threshold that triggers it; its priority order; who
-  owns it; the time horizon; the quantified expected effect on the model's own headline
-  metric; the resources it costs; the conditions under which the recommendation fails; and
-  what to monitor afterwards. If a recommendation cannot be tied back to a number the model
-  produced, it is an opinion and does not belong in a modeling paper.
-- Reach the page count with substance the problem rewards, never with filler.
+## 2. Layout, Floats & Captions (Mandatory)
 
-## Layout, floats, and captions (mandatory)
+- **Fill every page — eliminate half-empty pages:** Use `[htbp]` placement (not `[H]` everywhere) so LaTeX flows text naturally around floats. Reserve `[H]` only for rare anchored exhibits.
+- **Tune LaTeX float fractions** in the preamble (already configured in `templates/paper_main.template.tex`) so floats share pages with prose instead of creating sparse float-only pages:
+  ```latex
+  \renewcommand{\topfraction}{0.92}
+  \renewcommand{\bottomfraction}{0.85}
+  \renewcommand{\textfraction}{0.06}
+  \renewcommand{\floatpagefraction}{0.88}
+  \setcounter{totalnumber}{4}
+  ```
+- **Compact `booktabs` tables & `minipage` pairing:** Use `\toprule / \midrule / \bottomrule` (no vertical grid lines), group large Notation/Parameter tables by module, and pair compact figures or side-by-side tables cleanly via `minipage` where helpful.
+- **Captions:** Place captions **below** figures (and consistently above or below tables — match template convention), in small font with bold label (`Figure 1:`) and constrained width (`\captionsetup{width=0.86\textwidth}`). In the 188-paper O corpus (`award_patterns.md`), captions have a median of **7 words** (17% add a crisp second takeaway sentence; 13% exceed 40 words). Keep captions descriptive or one-line-takeaway crisp; put detailed interpretation in the prose leading into and following the float.
+- **Hide hyperlink borders:** Use `hidelinks` or `colorlinks=true` (`mcm_format_checker` rejects colored PDF border boxes).
+- **Contact-sheet visual verification:** Always inspect `contact_sheet.png` generated by `visual_qa_packet` page by page to confirm zero half-empty pages (except ToC), zero orphan headings, zero overflow tables, and zero landscape pages.
 
-- **Summary placement.** Page-one order is: title first, then a centered **Summary** heading,
-  then the summary body. Never place the word "Summary" (or the summary text) above the title.
-- **Fill every page.** Outstanding papers have no half-empty pages. Use float placement
-  `[htbp]`, not `[H]`, so LaTeX flows text around figures/tables and fills the page; reserve
-  `[H]` for a rare figure that must sit exactly in place. A page left half-empty because a
-  figure jumped to the next page is a defect: resize the figure, reorder, or change placement.
-- **Tune float parameters** to prevent sparse *float pages* (two figures batched onto one page
-  with gaps between them). In the preamble set, e.g., `\renewcommand{\topfraction}{0.92}`,
-  `\renewcommand{\bottomfraction}{0.85}`, `\renewcommand{\textfraction}{0.06}`,
-  `\renewcommand{\floatpagefraction}{0.88}`, and `\setcounter{totalnumber}{4}`. This forces
-  floats onto text pages rather than near-empty float-only pages.
-- **Verify visually.** Render the whole PDF to a contact sheet (e.g. `pdftoppm` + a tiled
-  image) and confirm that no page except the table of contents is left half-empty, page by
-  page. Do not rely on the deterministic gate alone for whitespace.
-- **Page count.** The contest limit (e.g. 25 pages) counts the summary sheet, table of
-  contents, solution, and references, but NOT the AI Use Report. Fill the counted allowance;
-  configure the Kit's page checks to subtract the AI-report pages.
-- **Captions.** Captions go BELOW figures and tables, in a small font with a bold label
-  ("Figure 1:"), and must be width-limited (e.g. `\captionsetup{width=0.86\textwidth}`) so they
-  do not span the full text width.
-- Treat a near-full page with figures placed at top/bottom as the target; treat large vertical
-  gaps as something to fix before release, even if no automated check flags them.
+---
 
-## What O papers measure like (147 papers, 2018+)
+## 3. Writing the Summary Sheet (Write Last, Answer-First)
 
-`scripts/measure_award_corpus.py` measured the local O-award corpus; the report is
-`reports/award_corpus_measurements.md`. Use these as the reference, not taste:
+Triage judges spend 10–15 minutes on an initial read; a weak Summary Sheet eliminates an otherwise strong paper early. COMAP judges' long-standing advice (*"20 Years of Good Advice"*, UMAP Journal): **give the bottom-line answers and recommendations directly on Page 1 — never write "see inside for results" and never drown results under a long list of technique names.**
 
-| Feature | O papers | What it means |
-| --- | --- | --- |
-| Total pages (2021+, the 25-page rule) | 22 to 26; 51 of 70 exactly 25; none under 22 | fill the allowance by developing the thinnest answer, never by new topics |
-| First model section starts on | page 4 at the median, 6 at P90, 9 at the latest (107 papers) | keep restatement, assumptions and notation short |
-| Numbered figures per page | median 0.58, P25 0.42, P10 0.29 (113 papers) | a figure per result that needs one; none that is extraneous |
-| Title | median 8 words, P90 13; 35 of 94 use a colon; 1 of 94 has a dash, and it is an epigraph | name method and object; no dashed double titles |
-| Summary Sheet | median 475 words, 14 numbers (only 4/147 under 3); keywords line in 80% | numbers on the page, not only methods |
-| Acronyms in the summary | median 3, a quarter at 0-1 | use a model's standard name and acronym where it helps; not required |
-| Words per body page | median 298; the densest paper 484 | let equations, figures and tables carry the argument |
-| Defensive disclaimers | 110/147 use none; max 6 per 10k words | state each limitation once, in the evaluation |
-| Control number on each page | median 100% of pages | a COMAP rule, checked by `submission_checker` |
-| Notes to the team, tool names | 0/147 | never; `paper_hygiene_checker` fails on them |
+### Exact Per-Requirement Formula
+Open with a 2–3 sentence problem framing hook (and optional memorable umbrella system name — common in O papers, never a substitute for answers). Then, for **each requirement in the exact order the prompt lists them** (`For Task 1 ... For Task 2 ...`):
 
-Two rules follow. **Do not shrink fonts or spacing to fit 25 pages**: COMAP requires at
-least 12-point type (`submission_checker` fails a document class below 12pt and warns on a
-smaller `\fontsize`); cut repeated explanation instead. **No note to the team or program-log
-phrasing** in the body: "in this version we fixed..." fails `paper_hygiene_checker`; "the
-solver took 14 ms", `method="highs"` and script names warn.
+1. **What it turns on** (one plain sentence lifted from `reports/requirements.csv` — the core trade-off, binding constraint, or decision mechanism);
+2. **The concrete quantitative answer** with exact numbers, units, and % deltas vs. baseline (2026 O median: **18 numbers** on Page 1; never fewer than 3);
+3. **The mathematical method in a concise clause** by standard name.
 
-## Summary Sheet
+Close with:
+- the headline **actionable recommendation** (and mention of the executive letter/memo if requested);
+- **one honest limitation**, stated once (avoid apologetic hedging throughout the paper);
+- a **`Keywords:`** line containing both the domain object studied and key methods.
 
-Write it last, and write it answer-first. COMAP's instructions say winning papers are often
-distinguished by the summary. The judges' own advice ("20 Years of Good Advice", The UMAP
-Journal) is specific: the summary must contain results and never say "read inside for
-results"; it should not be overly technical, because "a long list of techniques can obscure
-your results"; it gives the bottom line and the recommendation, not a chronological account
-of what was done. A triage judge gives the whole paper 10 to 15 minutes, and a paper that is
-otherwise strong can be eliminated in the early rounds on a weak summary.
+---
 
-For each requirement of the problem, in the order the problem lists them:
+## 4. Body Organization & One Section Per Task
 
-1. one plain sentence on what the requirement turns on: the trade-off, the quantity that
-   decides the answer, or the ratio or penalty the statement gives and how it enters the
-   decision;
-2. the answer, with its number and unit;
-3. the method in a clause, by its standard name.
+- **Fast launch into Model 1:** Keep Introduction (`Problem Background`, `Restatement of the Problem`, `Our Work` + full-width workflow diagram), `Assumptions and Justifications`, and `Notation` tight so the first model section begins by **page 5–7** (`award_patterns.md`: median p. 5, P90 p. 7; `mcm_format_checker` warns past p. 7). Put any shared framework inside the first task that uses it rather than burning 8 framing pages.
+- **One complete section per requirement:** Everything a judge needs to grade Task $k$ sits inside Task $k$'s section: what it turns on → data/parameters & provenance → **Reasons for Model Selection** (why this over simpler and heavier alternatives) → governing equations (with a crisp 1-line physical/economic intuition line after each key equation) → solver & validation → quantitative results & visual evidence.
+- **Follow the invariant O skeleton (`award_patterns.md`):** Close the modeling sections with dedicated **Sensitivity Analysis & Robustness** (ending in a consequence/boundary) and **Model Evaluation: Strengths, Weaknesses & Extensions** (structured as *Limitation / When It Matters / Mitigation* + explicit operating edge cases, never generic apologies).
 
-Then the recommendation that follows from the answers, and one limitation, stated once.
+---
 
-Step 1 comes from the CUMCM 2026 post-mortem. That paper's abstract named seven methods and
-never said what its second question turned on (how much to over-buy when a unit short costs
-five times a unit over). Both showcased papers said it in one sentence and gave the resulting
-quantile. A reader finished our abstract knowing which tools were used and not whether the
-authors had seen the problem. The same sentence opens each task's section in the body.
+## 5. Recommendations as Decisions & Executive Deliverables (Letter / Memo)
 
-O-paper conventions worth keeping (see `award_patterns.md`):
+### Recommendations Must Be Decisions, Not Topics
+Phrases like *"optimize transport"*, *"strengthen governance"*, or *"encourage sustainability"* are headings, not advice. Every recommendation must trace directly to a model number and specify:
+- **Specific action** and **who owns it**;
+- **Model trigger / threshold** that activates it (e.g., SOC $\le 25\%$, retention $\lambda = 60\%$, capacity binding, $\mathcal{A}_c > 0.5$);
+- **Priority & time horizon** (phased calendar milestones);
+- **Quantified expected effect** on the headline metric (and resource cost / CAPEX / payback);
+- **Failure boundary** and **what KPI to monitor afterwards**.
 
-- A narrative through the requirements ("First ... Then ... Finally ..."), each step ending
-  in a number.
-- Hard numbers on the page: O summaries carry a median of 14.
-- A **name** for the approach is common and optional. It helps when the paper is one designed
-  system; it does not replace the answers.
-- At most one limitation, once. Disclaimers belong in the evaluation section.
-- A **Keywords** line at the end, with at least one word for the object studied, not only
-  method names.
+### Executive Letter / Memorandum Gold Standards (Distilled from 2026 O Papers)
+Whenever the prompt asks for a letter, memorandum, or article, treat it as a **standalone, zero-equation graded deliverable** (1–2 pages):
+- Address it to the **actual named decision-maker or agency** with clean executive visual packaging (`TO / FROM / DATE / SUBJECT`, accent rule, or crisp shaded "Key Findings" callout box).
+- Translate equations into punchy executive language and include concrete **operational/UX hooks** (e.g., phased rollout calendar, on-screen dashboard/metric bar, embedded Cost–Benefit or Scenario Trade-off table, safety-margin over-provisioning triggers).
+- Ensure every number in the Letter matches the Summary Sheet and Body **verbatim**.
 
-## One section per task, each complete
+---
 
-Organise the body by the problem's requirements, and keep everything a judge needs for one
-requirement inside that requirement's section: what it turns on, the data or parameters and
-where they come from, the model, the result, the check. "Make it clear where in the paper the
-answers are" is the judges' wording, and papers missing several required elements are
-eliminated quickly.
+## 6. Zero-Drift Single-Source-of-Truth Discipline
 
-In the CUMCM 2026 entry the evidence for the question that carried seven of the thirteen
-marking points sat in four different chapters, and the first question began on page 11 after
-ten pages of restatement, assumptions, notation, preprocessing and a shared framework. In 107
-O papers the first model section starts on page 4 at the median, page 6 at P90 and page 9 at
-the latest; `mcm_format_checker` warns past page 7. Keep the framing short, and put a shared
-framework inside the first task that uses it.
+Full-text inspection of the 41 rebuilt 2026 O papers caught recurring 96-hour rush glitches even in winning submissions (Summary vs. Conclusion vs. Memo number drift, figure curves contradicting prose, unit slips, leftover `"team xxx"` placeholders). Eliminate this entire defect class:
 
-## Content Depth
+1. **One canonical numeric source:** Export headline metrics from scripts into `reports/results_manifest.json` and auto-generate LaTeX parameter/model-ladder/requirements tables via `scripts/export_ledger_tables.py`.
+2. **Cross-section audit before freeze:** Run `result_checker`, `paper_hygiene_checker`, and `submission_checker`, then manually cross-check every bold number across **Summary Sheet ↔ Body Tables ↔ Plotted Figure Endpoints ↔ Conclusion ↔ Executive Letter/Memo**.
 
-Follow the O-paper section skeleton in `award_patterns.md`, which is invariant across the
-recent Outstanding papers we sampled. A strong paper contains:
+---
 
-- a named **Restatement of the Problem** subsection tied to every task;
-- an **Our Work** subsection: bulleted contributions plus a global flowchart of the solution path;
-- **Assumptions and Justification** — each assumption with its justification, not boilerplate;
-- a **Notation** section with a symbol table (expected, not optional — 5 of 6 O papers make it its own section);
-- data and parameter provenance;
-- **reasons for model selection** before each model, not only the derivation;
-- model derivation and algorithm;
-- validation or sanity checks;
-- a dedicated **Sensitivity Analysis** section that ends in a consequence or limitation;
-- uncertainty analysis and interpretation of results;
-- a dedicated **Strengths and Weaknesses** (or Model Evaluation) section;
-- the **letter / memorandum / one-page article** whenever the problem requests one;
-- limitations and extensions.
+## 7. Report on Use of AI — Gold-Standard Protocol
 
-Equations alone are not depth. They need parameter definitions, solution method, and evidence that they answer the problem.
+Place the **Report on Use of AI** strictly **after References** (outside the 25-page counted limit under current COMAP rules; confirm live rules in `reports/rules_snapshot.md`). Generate the structured draft from `reports/ai_use_log.csv` via `scripts/build_ai_report.py` and verify every item:
 
-## Common Failure Patterns
+- **Exact identification:** Name every AI tool used (LLMs, code copilots, translators, grammar tools, and any illustrative image generator) with **exact model version and date**. Do **not** pad the report with standard scientific libraries (`NumPy`, `Pandas`, `SciPy`, `MATLAB`).
+- **Inline / Reference citations:** Follow the active COMAP AI policy — cite AI tools in References when required (`2618526`, `2609232`, `2604153` set the benchmark).
+- **Scoped interaction log + verification boundary:** For each use category, log purpose, affected section/file, representative query & output summary, **how the team independently verified or corrected the output** (unit tests, literature check, manual derivation), and a crisp **"What Was NOT Done by AI" / Intellectual Ownership** boundary statement.
+- **Anti-pattern warning:** Never leave dummy prompts or stale dates from COMAP's sample template (e.g., *"write a selection sort"*, *"OpenAI Ernie (Nov 5, 2023)"* — an actual slip caught in 2026 O paper `2604045`).
 
-- The paper reads like a code report or lecture note.
-- The model is plausible but not tied to data.
-- Generated figures exist but do not carry argument weight.
-- The Summary repeats methods but does not sell results.
-- The workflow gate passes because its thresholds were lowered.
-- The paper is far shorter than the problem warrants.
+Related: `award_patterns.md` (empirical SSOT), `competition_operations.md` (live COMAP rules & page-cut triage), `figure_standards.md` (Visual QA & contact sheets), `judge_rubric.md` (final release gate).

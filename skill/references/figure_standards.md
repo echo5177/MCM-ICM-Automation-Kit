@@ -1,91 +1,109 @@
-# Figure Standards
+# Figure Standards — Composition, Visual Hierarchy, Vector Engineering & QA
 
-## How Many Figures
+This file governs **figure roles across the paper, conceptual/workflow diagram architecture, teammate flowchart import, vector engineering defaults, and Visual QA**. For selecting specific quantitative chart types and avoiding per-chart traps, see `chart_types.md`. For empirical O-corpus figure densities, see `award_patterns.md`.
 
-Measured across six recent O-award papers (see `award_patterns.md`): **0.60-1.27 images per
-page**, with **48-68% of pages carrying at least one figure**. Half to two-thirds of pages
-are visual.
+---
 
-Plan for roughly one figure per one to two pages. The Kit's floor is **0.60 figures per
-page** — the observed floor across the sampled O papers, not a soft target: below it, the
-paper is visually thinner than every O paper measured. Close the gap with figures that
-carry evidence — derivations made visible, validation residuals, sensitivity responses,
-scenario comparisons — never decoration to hit a number.
+## 1. How Many Figures & Anti-Bloat Discipline
 
-Note the counting unit: the Kit counts figure *environments* in the source, while the band
-was measured from rendered *images*. A float holding subfigures counts once, so the check
-slightly under-counts; treat 0.60 as a lower bound rather than a goal.
+- **Empirical reference (`award_patterns.md`):** Across 156 measured O papers, numbered figures per counted page sit at **P10 = 0.28**, **P25 = 0.42**, **median = 0.58**, and **P75 = 0.71** (with Track A/C highest at `0.64–0.69` and Track E/F at `0.47–0.49`).
+- **Kit gate threshold:** `mcm_format_checker` warns below **0.30 numbered figures per counted page** — never as a quota to pad with filler, only as a prompt to verify whether key derivations, validation diagnostics, or sensitivity responses are stated solely in words. Conversely, sparse-visual analytical O papers (e.g., 2026 D `2631725` with 3 figures) succeed when exact closed-form theorems and compact tables carry the proof.
+- **Anti-bloat filter:** Before creating any figure, answer one question: **"What would a judge misunderstand or fail to believe without this figure?"** If you cannot answer concretely, cut the figure. Follow **"one claim, one figure"**, and never draw flowcharts for textbook algorithms (standard GA, K-means, AHP) unless you substantially modified the algorithm.
 
-## First Workflow/Model Figure
+---
 
-The first conceptual figure is a scoring-critical artifact. It should be information-dense and elegant. Do not create a simple chain of boxes unless the problem is genuinely simple.
+## 2. Seven-Role Figure Composition Taxonomy
 
-A strong first figure often includes these layers:
+Balance the paper's visual suite across complementary functional roles rather than repeating line plots end to end:
 
-- problem inputs and raw data;
-- cleaning, feature construction, or parameter estimation;
-- model states and decision variables;
-- governing equations or rule blocks;
-- numerical solver or optimization loop;
-- validation, diagnostics, uncertainty, and sensitivity;
-- outputs, policy recommendations, or contest deliverables;
-- feedback arrows where the workflow iterates.
+| Role | Purpose | Typical Placement & Tips |
+| --- | --- | --- |
+| `framework` | End-to-end "Our Work" architecture linking tasks, data, models, audits, and deliverables | **Mandatory on pp. 3–4**; full `\textwidth` |
+| `flowchart` | Custom algorithmic loop, closed-loop crisis/governance swimlane, or decision tree | Only for bespoke pipelines or managerial trigger workflows |
+| `model-diagram` | Mathematical coupling diagram (e.g., coupled ODE state-space, graphical HMM/SMC, econometric-to-OR coupling) | Opening of the core model section |
+| `algorithm-diagram` | Custom solver/discretization/search innovation (e.g., differentiable soft-rank, rolling horizon window) | Only when the algorithm itself is a contribution |
+| `definition-schematic` | High-ROI visual disentangling easily confused constructs (e.g., baseline practice vs. our framework; Rank vs. Percent transfer function; 4-quadrant strategic map) | Early in Task 1 or before introducing composite indices |
+| `mechanism-schematic` | Physical/spatial/system geometry (e.g., Earth–Apex–Moon trajectory, solar incidence/shading ray geometry, 2RC thermal circuit) | Immediately beside governing equations |
+| `data-plot` | Quantitative evidence: EDA, calibration/residuals, trajectories, Pareto frontiers, heatmaps, sensitivity/UQ | Governed by `chart_types.md` |
 
-Design expectations:
+---
 
-- Use grouped bands or columns, not floating boxes scattered on a blank canvas.
-- Use color to encode roles, not decoration.
-- Include short formulas or variable names inside the diagram where useful.
-- Use icons sparingly only when they clarify inputs/outputs.
-- Make the figure legible at the final paper width.
-- Store editable source such as JSON/SVG/PPTX/diagram code alongside PNG/PDF.
+## 3. First Workflow / Framework Figure — Visual Hierarchy
 
-### A flowchart a teammate drew
+The opening "Our Work" figure (pp. 3–4) is one of the highest-leverage artifacts in an MCM/ICM paper: a triage judge should grasp your entire data → model → audit → decision pipeline in 15 seconds.
 
-Expect this: late in the contest a teammate often hands over a flowchart drawn in PowerPoint,
-draw.io or Visio and asks for it to replace the generated one. Ask for it early, then bring it
-in the same way every time:
+### Content Layers to Include
+- Problem inputs, official/external data, and parameter calibration;
+- Preprocessing / feature construction / forensic audit steps;
+- State variables, decision variables, and named core equations or mechanisms;
+- Solver / optimization / simulation loop;
+- **Explicit validation, sensitivity, and rework feedback branches** (proving self-checking is built in);
+- Concrete quantitative outputs and stakeholder deliverables (Letter / Memo / Policy Blueprint).
 
-1. **Get the vector source**: `.pptx`, or a PDF/SVG export. Refuse screenshots and PNGs; they
-   blur when scaled.
-2. **Import it**: `python MCM_Workflow_Automation_Kit/import_flowchart.py flowchart.pptx --out
-   figures/concept/workflow.pdf`. It exports, crops to the drawn content, clears the PDF
-   properties (PowerPoint writes the account name into Author, and COMAP allows no identifying
-   details), measures the text size at the paper's width, writes an import receipt, and prints
-   the figure block plus the `diagram_sources` entry (`"origin": "user"`). If PowerPoint stalls it
-   retries once, then tells you to save the slide as PDF by hand.
-3. **Place it as an ordinary figure on a portrait page** at `\textwidth` (narrower if it is
-   tall). **Never rotate the page to landscape**: the CUMCM 2026 team rejected exactly that on
-   sight, and no O paper in the corpus has a landscape page (`paper_hygiene_checker` warns).
-4. **Text size**: the letter template's text width is 17.1 cm. A 16:9 slide (33.9 cm wide)
-   scaled to it keeps about half its size, so 8 pt text prints at about 4 pt. If you can, ask
-   for the slide to be set up about 17 cm wide with text of at least 8 pt. The receipt warns
-   below 7 pt; it is the team's drawing, so the team decides.
-5. **Re-import after every edit.** The receipt stores the source's hash, and
-   `diagram_checker` fails when the source changed after the import.
+### Visual Hierarchy Mechanics (Avoid Flat Box-Chains)
+- **Role lightness contrast:** Separate structural roles by CIE $L^*$ lightness spread of **25–40** (e.g., deep saturated header/anchor banners, light neutral grouping bands, clean white inner cards) rather than painting every box the same flat pastel.
+- **Dual-channel encoding:** Use **hue** to encode module or sub-problem (Tasks 1–4) and **lightness/border weight** to encode role (input vs. core model vs. audit vs. deliverable).
+- **Grouped bands, not spreadsheet grids:** Keep row heights aligned while letting box widths adapt naturally to label content.
+- **Tiered arrows & orthogonal routing:** Use thick solid arrows for primary data/model flow, thinner solid arrows for validation/audit checks, and dashed arrows for feedback/rework loops. Route orthogonally with minimal crossings.
+- **Embedded real-data micro-plots:** Top 2026 O papers (Tracks B, D, E) embed tiny real thumbnail previews (mini Pareto curve, mini heatmap, mini trajectory) inside phase panels so the diagram carries immediate quantitative credibility.
+- **The 40%-Zoom Two-Second Test:** Zoom the rendered PDF page to **40%**. Within two seconds you should still read the phase hierarchy, flow direction, and anchor titles cleanly; if it collapses into grey mush, simplify boxes and boost contrast.
+- **Editable source required:** Store structured source (`figures/concept_src/<name>.json`, SVG, draw.io, or `.pptx`) alongside the exported vector PDF and register it in `diagram_sources` in `workflow_config.json`.
 
-Edit the source and re-import; never patch the exported PDF.
+---
 
-## Figure Planning
+## 4. A Flowchart a Teammate Drew (`import_flowchart.py`)
 
-Before rendering, write a figure plan:
+Late in the contest a teammate often hands over a workflow drawn in PowerPoint, draw.io, or Visio. Request it early and ingest it consistently:
 
-- figure id and paper location;
-- question answered;
-- data source;
-- visual encoding;
-- key caption message;
-- failure mode to avoid.
+1. **Require vector source:** `.pptx`, `.svg`, or vector `.pdf`. Refuse screenshots and low-DPI PNGs (they blur on scaling).
+2. **Import via the Kit:**
+   ```bash
+   python MCM_Workflow_Automation_Kit/import_flowchart.py flowchart.pptx --out figures/concept/workflow.pdf
+   ```
+   The script exports, crops whitespace, strips identifying PDF metadata (`Author`, `Creator` — mandatory for COMAP anonymity), checks effective font size at letter text width, writes a hash receipt, and prints the exact LaTeX block + `diagram_sources` entry (`"origin": "user"`).
+3. **Portrait only — never landscape:** Place at `\textwidth` (or narrower if tall) on a standard portrait page. **Zero** of 188 O papers use a landscape page (`paper_hygiene_checker` warns).
+4. **Slide sizing & font legibility:** US Letter text width is **17.1 cm**. Scaling a 16:9 slide (`33.9 cm` wide) down to `17.1 cm` halves every font size (`8 pt` becomes `4 pt`). Set slide width near `17–20 cm` with $\ge 9\text{ pt}$ text (receipt warns below `7 pt` rendered).
+5. **Re-import after every edit:** `diagram_checker` compares the source SHA-256 against the receipt and fails if the source changed without re-importing. Never patch the exported PDF directly.
 
-## Visual QA
+---
 
-After generating figures and PDF pages, inspect them visually. Check:
+## 5. Engineering & Typography Defaults (US Letter, 17.1 cm Width)
 
-- text is legible;
-- no overlapping labels;
-- axes and units are present;
-- colors are distinguishable when printed;
-- captions state the interpretation;
-- the figure adds evidence, not decoration.
+Use `templates/figure_style.template.py` (copied into `src/figure_style.py` by `new_problem.py`) so every script emits publication-grade, uniform figures:
 
-A diagram checker that only checks file existence and dimensions is insufficient.
+- **Dual export (vector + raster preview):** Save every plot as both **vector `.pdf`** (embedded by LaTeX) and **300-DPI `.png`** (for quick inspection and Visual QA). Write **extensionless** `\includegraphics{fig_name}` paired with `\DeclareGraphicsExtensions{.pdf,.png,.jpg}` so LaTeX prefers crisp vectors automatically.
+- **TrueType fonts & clean cropping:** Set `pdf.fonttype = 42` (editable TrueType, avoids Type 3 bitmap fonts), `savefig.bbox = "tight"`, `savefig.pad_inches = 0.05`.
+- **Sizing for US Letter (`17.1 cm` = `6.73 in` text width):**
+  - Full-width single/multi-panel figure: `width = 6.5 in` (`~16.5 cm`), height `3.2–4.5 in`.
+  - Half-width / side-by-side `minipage` figure: `width = 3.2 in` (`~8.1 cm`), height `2.4–3.0 in`.
+  - Final printed typography: panel titles `9.5–11 pt`, axis labels `9–10 pt`, tick & legend labels `8–9 pt` (never below `7 pt` rendered).
+- **Colorblind- & grayscale-safe palettes:** Use Okabe–Ito / Paul Tol / muted scientific palettes; pair color with a **redundant channel** (linestyle, marker shape, hatching, or direct text label) so every curve remains distinguishable in black-and-white print. Use `viridis`/`cividis` for sequential and `RdBu_r`/`coolwarm` centered at 0 for diverging scales.
+- **Strictly banned distortions:** No `jet`/rainbow colormaps, no red-green diverging contrasts, no dual $y$-axes with arbitrary relative scales, no truncated bar-chart $y$-axes, no 3D bar charts or 3D pies.
+
+---
+
+## 6. Pragmatic Boundary on AI-Generated Illustrative Graphics
+
+Code-first vector plots and structured diagrams (`matplotlib`, vector SVG/PDF, or teammate-drawn `.pptx` imported via `import_flowchart.py`) are the **default** for every analytical plot, architecture diagram, and technical schematic.
+
+In 2026 O papers, several teams (`2600475`, `2624189`, `2631725`, `2609232`) openly used AI image generators strictly for illustrative concept visuals or stylistic backgrounds. If a team chooses to include an AI-generated illustrative graphic:
+
+1. **Never analytical:** It may never depict quantitative results, data curves, tables, or mathematical proofs.
+2. **Explicit disclosure & tagging:** Log the tool, model version, prompt, and figure number in `reports/ai_use_log.csv` and state explicitly in the **Report on Use of AI** that the graphic is purely illustrative and generated no numerical results.
+3. **Zero-gibberish 100% zoom audit:** Inspect every pixel at 100% zoom — regenerate or overlay crisp vector labels in LaTeX/SVG so zero misspelled words (`hsrink`), garbled math symbols, or missing-glyph boxes (`□□`) survive.
+
+---
+
+## 7. Figure Planning & Visual QA Checklist
+
+Draft a compact figure plan before coding plots (`figure_id | section | role | claim proven | data source | chart type | caption takeaway | trap avoided`). After compiling the PDF, inspect the rendered **contact sheet** (`visual_qa_packet` outputs `contact_sheet.png` + individual pages + critical figures) and verify:
+
+- [ ] Every label, tick, legend, and colorbar is crisp and legible ($\ge 7\text{–}8\text{ pt}$ rendered); zero overlapping labels or clipped margins;
+- [ ] Zero missing-glyph tofu boxes (`□□`), garbled text, or unedited template labels (`"Emergency Planning Committee"`);
+- [ ] Every axis carries name + physical unit; every curve/band defines CI vs. PI or SD vs. SEM;
+- [ ] Before/After comparative heatmaps share identical colorbar scales; same entity keeps the same color paper-wide;
+- [ ] Captions match the actual embedded image (zero duplicate or mismatched captions) and state what the figure shows;
+- [ ] Plotted endpoints match headline numbers in the Summary Sheet, body prose, and tables;
+- [ ] Every figure adds verifiable evidence — zero decorative filler, zero landscape pages.
+
+Related: `chart_types.md` (exact chart-type selection & pitfalls), `award_patterns.md` (corpus figure metrics), `paper_standards.md` (float placement & layout).
