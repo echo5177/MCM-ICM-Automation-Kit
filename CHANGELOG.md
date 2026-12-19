@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-20 · 移植渲染期 matplotlib 三查与顶刊配图判据
+
+借鉴国赛侧《顶刊配图对标》与《图表能力测试》的实证结论（静态源码检查永远抓不到 `□□` 缺失字形、文字出界与刻度重叠，而 2026 美赛 O 奖自身也出现过缺失字形豆腐块与量程压扁问题），为美赛 Kit 补齐渲染期可复现质检闭环：
+
+- 新增 `MCM_Workflow_Automation_Kit/mcm_workflow_kit/figure_render_qa.py`：在内存 PNG/PDF 渲染阶段捕获缺字形告警（`Glyph ... missing from` 判 `fail`）、`window_extent` 文字出界、相邻刻度标签重叠及线性纵轴有效信号占比过低（`<5%` 判 `warn`），并读写 `<stem>.render_qa.json` 回执。
+- 联动 [templates/figure_style.template.py](templates/figure_style.template.py) 与 `visual_qa_packet.py`：`save_figure()` 默认输出 `.pdf` + 300-DPI `.png` + `.render_qa.json` 回执，`figure_at_width()` 支持 `"full"`/`"standard"`/`"half"` 预设与 `PALETTE["infeasible"]` 中性色；`visual_qa_packet` 自动汇总全部渲染回执（缺字形直接阻断）并在自检清单补入“诊断图是否暴露未建模分群”。
+- 同步更新 `skill/references/figure_standards.md`、`chart_types.md` 与 `pyproject.toml`（`dev` 补 `matplotlib` 让 CI 跨平台实测），补齐“分析不降级且升级=替换”“量程占比”“缺失区退出色标”规范与 `tests/test_figure_render_qa.py`（7 项测试）。
+
 ## 2026-12-20 · 开源基建（MIT / CI / pyproject.toml）与 v2 文档、配置模板对齐
 
 此前仓库作为公开 GitHub 项目缺少开源许可证、自动化 CI、标准 `pip`/`uv` 打包入口；子目录 `MCM_Workflow_Automation_Kit/README.md` 与 `Workflow_Node_Map.md` 仍停留在 7 节点 v1 描述且引用已不存在的脚本；`templates/workflow_config.template.json` 落后于正式配置漏掉 `judge_review_file` 等字段，`new_problem.py` 文档里还残留个人本机路径。

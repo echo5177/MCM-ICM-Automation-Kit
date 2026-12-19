@@ -39,6 +39,7 @@ modeling = [
     "lifelines>=0.28",
 ]
 dev = [
+    "matplotlib>=3.7",
     "pytest>=7.4",
 ]
 

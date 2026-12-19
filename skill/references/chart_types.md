@@ -31,7 +31,9 @@ Never start from *"what looks impressive."* Start from **"what data property mus
 | Task/resource schedule or capacity flow | Gantt chart (critical path highlighted); capacity-capped Sankey | Dense schedule/flow table |
 | Geographic pattern | Choropleth / point map with projection & source (see §3 below) | Table (or use ranked bar if geography is incidental) |
 
-**One claim, one figure.** This table is a lookup menu, not a checklist — never plot a chart type just to show variety.
+**One claim, one figure — never downgrade an analysis, and Upgrade = Replace (never Append).**
+- If you already computed ROC/AUC, plot the ROC (and PR) curve rather than downgrading AUC scores to a plain bar chart; if you ran survival/first-passage analysis, plot a Kaplan–Meier curve; if you ran multi-parameter sensitivity, plot a Tornado/Sobol chart.
+- **Upgrade means replacing a weaker plot, never appending a second plot for the same conclusion.** Empirical self-tests showed that chasing "chart variety" blindly produces duplicate figures repeating the same claim under different encodings. Chart richness is a consequence of rich analyses, never a target by itself.
 
 ---
 
@@ -122,6 +124,6 @@ Every `data-plot` in a submission must look like it came from one coherent desig
 
 - **One entity, one color across the entire paper:** Define a shared palette and entity-to-color mapping in `src/figure_style.py` (seeded by `templates/figure_style.template.py`) and import it in every plotting script. If "Hybrid Strategy" is navy in Figure 4, it must stay navy in Figures 9 and 14.
 - **Uniform widths & font hierarchy:** Export figures sized for US Letter text width (`17.1 cm` full width, `8.2 cm` half width) so fonts are never shrunk to illegibility when scaled in LaTeX (`title > axis label > tick label >= 8 pt final`).
-- **Banned distortions everywhere:** No dual $y$-axes with arbitrary scaling, no truncated $y$-axes on bar charts (bars encode length from zero), no 3D bars/pies, no `jet`/rainbow colormaps, no unlabeled axes or missing units.
+- **Banned distortions & range hygiene:** No dual $y$-axes with arbitrary scaling, no truncated $y$-axes on bar charts (bars encode length from zero), no 3D bars/pies, no `jet`/rainbow colormaps, no unlabeled axes or missing units. Conversely, do not let an oversized linear range crush the decision-critical signal into $<5\%$ of axis height (use inset zoom or log/broken axes), and render structural missingness / infeasible zones in neutral off-scale grey (`cmap.set_bad("#E5E7EB")`) outside the colorbar.
 
 See `figure_standards.md` for figure composition roles, workflow diagram hierarchy, matplotlib export defaults (`pdf.fonttype = 42`, PDF+PNG), and Visual QA rules.

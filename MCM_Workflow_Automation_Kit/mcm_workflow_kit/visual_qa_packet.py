@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import WorkflowConfig, resolve_project_path
+from .figure_render_qa import load_render_qa_receipts
 from .pdf_text import pdf_page_count
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 
@@ -26,7 +27,8 @@ from .reporting import CheckMessage, status_from_messages, write_markdown_report
 VISUAL_CHECKLIST = [
     "Does page 1 look like a credible MCM Summary Sheet (not a generic title page)?",
     "Are there colored/red link boxes around the ToC or references?",
-    "Are figures legible, with readable labels, axes, and units?",
+    "Are figures legible, with readable labels, axes, and units, and zero missing-glyph tofu boxes?",
+    "Does any diagnostic plot show clusters, bands, or failure regions that the model failed to address?",
     "Are tables full and aligned, without large empty regions?",
     "On the full-page contact sheet, is any non-ToC page half-empty or float-stranded?",
     "Is the first workflow/model figure information-dense, not boxes-and-arrows?",
@@ -39,6 +41,7 @@ class VisualQAResult:
     rendered_pages: list[str] = field(default_factory=list)
     critical_figures: list[str] = field(default_factory=list)
     contact_sheet: str = ""
+    render_qa_receipts: list[str] = field(default_factory=list)
 
     @property
     def status(self) -> str:
@@ -136,6 +139,35 @@ def run_visual_qa(
     rendered: list[str] = []
     critical: list[str] = []
     sheet_rel = ""
+    receipt_rels: list[str] = []
+
+    # Check any render-time Matplotlib QA receipts written by figure_style.save_figure().
+    fig_dirs = [resolve_project_path(root, d) for d in config.figures_dirs]
+    for receipt_path, data in load_render_qa_receipts(fig_dirs):
+        rel = receipt_path.relative_to(root).as_posix() if receipt_path.is_relative_to(root) else receipt_path.as_posix()
+        receipt_rels.append(rel)
+        fig_label = str(data.get("figure") or receipt_path.name)
+        if data.get("parse_error"):
+            messages.append(CheckMessage("warn", f"Render QA receipt unreadable ({rel}): {data['parse_error']}"))
+            continue
+        glyphs = data.get("glyph_warnings") or []
+        if glyphs:
+            messages.append(
+                CheckMessage(
+                    "fail",
+                    f"Render QA ({fig_label}): {len(glyphs)} missing-glyph/font warning(s) — e.g. {glyphs[0]}",
+                )
+            )
+        for key, label in (
+            ("out_of_bounds_texts", "clipped text"),
+            ("tick_overlaps", "overlapping tick labels"),
+            ("signal_range_warnings", "crushed signal range"),
+        ):
+            items = data.get(key) or []
+            if items:
+                messages.append(
+                    CheckMessage("warn", f"Render QA ({fig_label}): {len(items)} {label} issue(s) — e.g. {items[0]}")
+                )
 
     # Critical figures: both Kit-rendered PNGs and user-imported flowchart PDFs.
     for source in config.diagram_sources:
@@ -146,7 +178,12 @@ def run_visual_qa(
 
     if not pdf_path.exists():
         messages.append(CheckMessage("fail", f"PDF missing; cannot render for visual QA: {config.paper_pdf}"))
-        return VisualQAResult(messages=messages, rendered_pages=rendered, critical_figures=critical)
+        return VisualQAResult(
+            messages=messages,
+            rendered_pages=rendered,
+            critical_figures=critical,
+            render_qa_receipts=receipt_rels,
+        )
 
     if shutil.which("pdftoppm") is None:
         messages.append(
@@ -155,7 +192,12 @@ def run_visual_qa(
                 "pdftoppm not found; render the PDF manually and inspect every page.",
             )
         )
-        return VisualQAResult(messages=messages, rendered_pages=rendered, critical_figures=critical)
+        return VisualQAResult(
+            messages=messages,
+            rendered_pages=rendered,
+            critical_figures=critical,
+            render_qa_receipts=receipt_rels,
+        )
 
     # Render all pages when building a full contact sheet, else up to visual_qa_pages.
     total = pdf_page_count(pdf_path) if config.visual_qa_contact_sheet else None
@@ -170,10 +212,11 @@ def run_visual_qa(
             if sheet is not None:
                 sheet_rel = sheet.relative_to(root).as_posix()
         sheet_note = f" and contact sheet ({sheet_rel})" if sheet_rel else ""
+        receipt_note = f"; checked {len(receipt_rels)} render-QA receipt(s)" if receipt_rels else ""
         messages.append(
             CheckMessage(
                 "pass",
-                f"Rendered {len(pages)} PDF page(s){sheet_note} and {len(critical)} critical figure(s) for inspection.",
+                f"Rendered {len(pages)} PDF page(s){sheet_note} and {len(critical)} critical figure(s) for inspection{receipt_note}.",
             )
         )
     return VisualQAResult(
@@ -181,6 +224,7 @@ def run_visual_qa(
         rendered_pages=rendered,
         critical_figures=critical,
         contact_sheet=sheet_rel,
+        render_qa_receipts=receipt_rels,
     )
 
 
@@ -203,6 +247,11 @@ def render_visual_qa_markdown(result: VisualQAResult) -> list[str]:
         lines.extend(f"- {p}" for p in result.critical_figures)
     else:
         lines.append("- (none)")
+    lines.extend(["", "## Render-time figure QA receipts", ""])
+    if result.render_qa_receipts:
+        lines.extend(f"- {p}" for p in result.render_qa_receipts)
+    else:
+        lines.append("- (none found; use figure_style.save_figure() to emit .render_qa.json receipts)")
     lines.extend(["", "## Inspection checklist", ""])
     lines.extend(f"- [ ] {item}" for item in VISUAL_CHECKLIST)
     return lines

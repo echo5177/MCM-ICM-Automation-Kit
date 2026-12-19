@@ -78,6 +78,9 @@ Use `templates/figure_style.template.py` (copied into `src/figure_style.py` by `
   - Half-width / side-by-side `minipage` figure: `width = 3.2 in` (`~8.1 cm`), height `2.4–3.0 in`.
   - Final printed typography: panel titles `9.5–11 pt`, axis labels `9–10 pt`, tick & legend labels `8–9 pt` (never below `7 pt` rendered).
 - **Colorblind- & grayscale-safe palettes:** Use Okabe–Ito / Paul Tol / muted scientific palettes; pair color with a **redundant channel** (linestyle, marker shape, hatching, or direct text label) so every curve remains distinguishable in black-and-white print. Use `viridis`/`cividis` for sequential and `RdBu_r`/`coolwarm` centered at 0 for diverging scales.
+- **Structural missingness / infeasible zones exit the colorbar:** Never paint infeasible regions, zero-activity cells, or missing values with the darkest sequential color (which visually reads as "low valid value"). Mask them (`np.ma.masked_where`) and render them in a neutral off-scale grey (`cmap.set_bad("#E5E7EB")`, `PALETTE["infeasible"]`) or hatching clearly labeled outside the colorbar.
+- **Effective signal-to-axis-range rule:** Never truncate bar-chart $y$-axes, **and** never let an oversized linear $y$-axis crush the decision-critical interval into $<5\%$ of the plot height (where conclusions disappear visually). When a signal spans $<5\%$ of an axis, add an inset zoom panel, switch to log/symlog/broken scale, or focus the window cleanly.
+- **Automated render-time QA (`figure_render_qa.py`):** Export every matplotlib figure through `src/figure_style.py`'s `save_figure(fig, ...)` (seeded by `templates/figure_style.template.py`). It forces an in-memory PNG/PDF draw to check (1) **missing-glyph tofu warnings** (`Glyph ... missing from` → `FAIL`), (2) **clipped out-of-bounds text** (`window_extent` vs. canvas → `WARN`), (3) **adjacent tick-label overlap** (`> 1 px` → `WARN`), and (4) **crushed signal range** (`< 5%` → `WARN`), saving `<stem>.render_qa.json` which `visual_qa_packet` audits automatically.
 - **Strictly banned distortions:** No `jet`/rainbow colormaps, no red-green diverging contrasts, no dual $y$-axes with arbitrary relative scales, no truncated bar-chart $y$-axes, no 3D bar charts or 3D pies.
 
 ---
@@ -104,6 +107,7 @@ Draft a compact figure plan before coding plots (`figure_id | section | role | c
 - [ ] Before/After comparative heatmaps share identical colorbar scales; same entity keeps the same color paper-wide;
 - [ ] Captions match the actual embedded image (zero duplicate or mismatched captions) and state what the figure shows;
 - [ ] Plotted endpoints match headline numbers in the Summary Sheet, body prose, and tables;
+- [ ] Every diagnostic scatter/heatmap has been checked for visible clusters, bands, or failure pockets that the model ignored;
 - [ ] Every figure adds verifiable evidence — zero decorative filler, zero landscape pages.
 
 Related: `chart_types.md` (exact chart-type selection & pitfalls), `award_patterns.md` (corpus figure metrics), `paper_standards.md` (float placement & layout).
