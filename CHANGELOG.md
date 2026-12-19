@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-20 · 按 2026 O 奖实测校准 AI 报告定位与摘要声称告警
+
+补量 2026 年 O 奖重建稿（26 篇）后发现两条旧规则会误伤：三篇 O 奖因正文改用缩写（MCMC）或换词（uncertainty intervals）触发了旧版“摘要声称两项以上判 fail”；F 题本身讨论 AI，正文句子曾被误认成 AI 报告起点，且有 O 奖把 AI 报告紧接参考文献同页起排。
+
+- `paper_hygiene_checker`：`check_summary_claims` 降级为 `warn` 并扩充 MCMC / uncertainty intervals 等同义匹配，结构性删塌仍由空标题与 `requirement_checker` 的证据标签判 `fail`；同步更新 README。
+- `submission_checker`：新增 `ai_report_location` 与 `pages_before_ai_report`，只认参考文献后的独立标题行并区分顶行/页中起排；补充 `tests/test_ai_report_location.py`。
+- `scripts/measure_award_corpus.py`：新增 `--root-2026` 与 2018–2025 vs 2026 对比表，回刷 `reports/award_corpus_measurements.md`。
+
 ## 2026-11-15 · 端到端：新题骨架从零跑一遍，修两处
 
 用 `new_problem.py` 新建骨架，编译模板论文，草稿与定稿各跑一遍整套门禁（20 个节点）。草稿期四张台账

@@ -24,6 +24,7 @@ from pathlib import Path
 import sys
 
 DEFAULT_ROOT = Path("D:/documents/MCM&ICM/历年美赛优秀论文")
+DEFAULT_ROOT_2026 = Path("D:/documents/MCM&ICM/2026O奖范文")
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "MCM_Workflow_Automation_Kit"))
 
@@ -37,6 +38,7 @@ from mcm_workflow_kit.paper_hygiene_checker import (  # noqa: E402
     title_of,
 )
 from mcm_workflow_kit.paper_structure import first_model_entry, toc_entries  # noqa: E402
+from mcm_workflow_kit.submission_checker import ai_report_start  # noqa: E402
 
 # Diagnostics, not Kit rules. The CUMCM 2026 post-mortem found five countable features that
 # set its paper apart from all 17 award papers: no contrast words, the fewest words that
@@ -197,9 +199,38 @@ def measure(pdf: Path) -> dict | None:
         "weakness_items": bullets(weakness),
         "control_header_share": header_hits / max(1, len(pages[1:refs_at])),
         "landscape_pages": landscape,
-        "ai_report": bool(re.search(r"Report on (?:the )?Use of AI", text, re.I)),
+        "ai_report": ai_report_start(pages) is not None,
         "justification": len(re.findall(r"\bJustification\b", flat)),
     }
+
+
+def papers_2026(base: Path) -> list[tuple[Path, str, str]]:
+    """(rebuilt PDF, team, problem) for the 2026 O papers.
+
+    COMAP published them as scans with no text layer. They were rebuilt page for page as
+    LaTeX (same page count and page breaks, text retyped from the scans), so page-level and
+    word-level features are measurable; typography is not the original's. The problem letter
+    comes from the folder that holds each scanned original.
+    """
+    rebuilt = base / "新生成后的文件夹"
+    if not rebuilt.is_dir():
+        return []
+    letter_of: dict[str, str] = {}
+    for folder in base.iterdir():
+        match = re.search(r"美赛([A-F])题", folder.name)
+        if match and folder.is_dir():
+            for scan in folder.glob("*.pdf"):
+                letter_of[scan.stem] = match.group(1)
+    found: dict[str, tuple[Path, str, str]] = {}
+    for pdf in sorted(rebuilt.rglob("*.pdf")):
+        rel = pdf.relative_to(rebuilt).as_posix()
+        # The finished PDFs sit one level down at most; work folders hold drafts and sample pages.
+        if rel.count("/") > 1 or re.search(r"源码|进行中|重建中|样页", rel):
+            continue
+        team = re.search(r"(\d{7})", pdf.name)
+        if team and team.group(1) in letter_of and team.group(1) not in found:
+            found[team.group(1)] = (pdf, team.group(1), letter_of[team.group(1)])
+    return sorted(found.values(), key=lambda item: (item[2], item[1]))
 
 
 def dist(values: list[float]) -> str:
@@ -215,6 +246,9 @@ def main() -> int:
     parser.add_argument("--out", default=str(REPO / "reports" / "award_corpus_measurements.md"))
     parser.add_argument("--min-year", type=int, default=2018)
     parser.add_argument("--compare", nargs="*", default=[], help="Extra PDFs (our own papers) measured the same way")
+    parser.add_argument("--root-2026", default=str(DEFAULT_ROOT_2026),
+                        help="Folder of the 2026 O papers: scanned originals in '2026美赛X题...' folders, "
+                             "text-layer rebuilds under '新生成后的文件夹'. Skipped when absent.")
     args = parser.parse_args()
     root = Path(args.root)
     rows = []
@@ -229,6 +263,12 @@ def main() -> int:
         if rec is None:
             continue
         rec.update(rel=rel, year=year, problem=problem)
+        rows.append(rec)
+    for pdf, team, problem in papers_2026(Path(args.root_2026)):
+        rec = measure(pdf)
+        if rec is None:
+            continue
+        rec.update(rel=f"2026_{problem}_O/{team} (rebuilt)", year=2026, problem=problem)
         rows.append(rec)
 
     def col(key):
@@ -290,6 +330,37 @@ def main() -> int:
         f"| Control number in page header (share of body pages) | {dist(col('control_header_share'))} |",
         f"| 'Justification' mentions per paper | {dist(col('justification'))} |",
         f"| AI report section | {sum(r['ai_report'] for r in rows)}/{len(rows)} |",
+        "",
+        "## 2026 against earlier years",
+        "",
+        "Medians. 2026 papers are page-for-page rebuilds of COMAP's scans (see `papers_2026`), "
+        "so their page counts and page breaks are the originals' and their wording was retyped.",
+        "",
+        "| Feature | 2018-2025 | 2026 |",
+        "| --- | ---: | ---: |",
+    ]
+    old, new = [r for r in rows if r["year"] < 2026], [r for r in rows if r["year"] == 2026]
+
+    def med(group: list[dict], key, fn=None) -> str:
+        values = [fn(r) if fn else r[key] for r in group]
+        values = [float(v) for v in values if v is not None]
+        return f"{statistics.median(values):.2f} (n={len(values)})" if values else "n/a"
+
+    for label, key, fn in (
+        ("Summary words", "summary_words", None),
+        ("Numbers in summary", "summary_numbers", None),
+        ("Acronyms in summary", "summary_acronyms", None),
+        ("Words per body page", "median_words_page", None),
+        ("First model section page", "first_model_page", None),
+        ("Numbered figures per counted page", None,
+         lambda r: r["figures"] / r["counted"] if r["figures"] and r["pages"] <= 40 else None),
+        ("Contrast words per 10k", "contrast_rate", None),
+        ("Reasoning words per 10k", "reasoning_rate", None),
+        ("Semicolons per 10k", "semicolon_rate", None),
+        ("AI report section (share)", None, lambda r: 1.0 if r["ai_report"] else 0.0),
+    ):
+        lines.append(f"| {label} | {med(old, key, fn)} | {med(new, key, fn)} |")
+    lines += [
         "",
         "## Per paper",
         "",

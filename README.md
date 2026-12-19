@@ -111,7 +111,7 @@ python scripts/sync_kit.py --target ../Simulation_2026MCM-ICM_ProbA
     Mention by "addressing all problem requirements".
 10. **paper_hygiene_checker** — writing problems a judge sees within pages: notes to the
     team and tool traces left in the paper (FAIL), a heading with nothing under it (FAIL),
-    a Summary Sheet promising two or more analyses the body barely mentions (FAIL),
+    a Summary Sheet naming an analysis the body barely mentions (warn),
     program-log phrases, defensive disclaimers, a dashed or overlong title, a Summary Sheet
     without numbers, over-dense pages, landscape pages. Every line is measured on the O
     corpus (`scripts/measure_award_corpus.py`).

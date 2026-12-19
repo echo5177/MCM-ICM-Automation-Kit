@@ -28,7 +28,7 @@ from .config import WorkflowConfig, resolve_project_path
 from .paper_structure import TocEntry, toc_entries
 from .pdf_text import page_texts
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
-from .submission_checker import ai_report_start, references_start
+from .submission_checker import pages_before_ai_report, references_start
 from .tex_source import read_tex_expanded
 
 
@@ -65,19 +65,24 @@ HEDGES = re.compile(
 DASHES = re.compile(r"—|–|\s-\s|--")
 APPENDIX_RE = re.compile(r"\\appendix\b|\\section\*?\s*\{\s*Appendi", re.I)
 
-# --- the Summary promises an analysis the body does not show: fail ----------------------------
+# --- the Summary names an analysis the body barely mentions: warn ----------------------------
 # The 2026 MCM A entry cut ten pages in its last half hour. Its Summary still promised a
-# "global LHS-Monte Carlo sensitivity (Spearman indices)"; the body mentions Monte Carlo once.
-# Each term below names an analysis a judge will look for once the Summary has promised it.
+# "global LHS-Monte Carlo sensitivity (Spearman indices)"; the body gave it one sentence and no
+# figure. This was a fail for two or more such terms until the 2026 O papers were measured:
+# 3 of 26 trip it, because a body names the same analysis by an acronym (MCMC), another phrase
+# ("uncertainty intervals") or a single section heading. A word count cannot tell those apart
+# from an analysis that is absent, so it only warns. What fails is structural: an empty
+# heading (below) and an evidence label that has left the paper (requirement_checker).
 SUMMARY_CLAIMS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("sensitivity analysis", re.compile(r"sensitiv", re.I)),
-    ("Monte Carlo", re.compile(r"monte[\s-]*carlo", re.I)),
+    ("Monte Carlo", re.compile(r"monte[\s‐-—-]*carlo|\bMCMC\b|\bMC\s+(?:simulation|sampl)", re.I)),
     ("Latin hypercube sampling", re.compile(r"(?i:latin\s+hypercube)|\bLHS\b")),
     ("bootstrap", re.compile(r"bootstrap", re.I)),
     ("cross-validation", re.compile(r"cross[\s-]*validat", re.I)),
     ("Spearman correlation", re.compile(r"spearman", re.I)),
     ("Sobol indices", re.compile(r"sobol", re.I)),
-    ("uncertainty analysis", re.compile(r"uncertainty\s+(?:quantification|analys[ie]s)|\bUQ\b", re.I)),
+    ("uncertainty analysis", re.compile(
+        r"uncertainty\s+(?:quantification|analys[ie]s|intervals?|propagation|bands?|measures?)|\bUQ\b", re.I)),
     ("confidence or prediction interval", re.compile(r"(?:confidence|prediction)\s+intervals?", re.I)),
     ("robustness analysis", re.compile(r"robustness\s+(?:analys[ie]s|tests?|checks?)", re.I)),
     ("error analysis", re.compile(r"error\s+analys[ie]s", re.I)),
@@ -235,15 +240,12 @@ def check_summary_claims(pages: list[str], prose_end: int) -> list[CheckMessage]
         return []
     listed = ", ".join(f"{label} ({count} mention{'s' if count != 1 else ''} in the body)"
                        for label, count in missing)
-    # 139 O papers: 8 trip on a single term (a word used once more in the Summary than in the
-    # body), none on two. The 2026 MCM A entry trips on three.
-    level = "fail" if len(missing) >= 2 else "warn"
     return [CheckMessage(
-        level,
-        f"The Summary Sheet promises an analysis the body barely mentions: {listed}. Either the "
-        f"section was cut and the Summary was not re-read, or the analysis was never run. "
-        f"Restore it with its figure or table, or take the claim out of the Summary. "
-        f"(O papers: 8 of 139 have one such term, none has two.)",
+        "warn",
+        f"The Summary Sheet names an analysis the body barely mentions: {listed}. Check that the "
+        f"body shows its result (a figure or a table, not one sentence); if it was cut, take it "
+        f"out of the Summary. (O papers name an analysis differently in the body often enough "
+        f"that this cannot fail: 8 of 139 papers up to 2025 and 7 of 26 in 2026 trip it.)",
     )]
 
 
@@ -348,9 +350,8 @@ def run_paper_hygiene_checks(project_root: str | Path, config: WorkflowConfig) -
     pdf = resolve_project_path(root, config.paper_pdf)
     messages: list[CheckMessage] = []
     pages = page_texts(pdf) if pdf.is_file() else []
-    ai_start = ai_report_start(pages) if pages else None
     refs = references_start(pages) if pages else None
-    counted = (ai_start - 1) if ai_start else len(pages)
+    counted = pages_before_ai_report(pages) if pages else 0
     prose_end = (refs - 1) if refs else counted
 
     if tex_path.is_file():

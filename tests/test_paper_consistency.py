@@ -33,12 +33,22 @@ def test_summary_claim_backed_by_the_body_is_quiet():
     assert check_summary_claims(pages(backed), prose_end=4) == []
 
 
-def test_two_unsupported_claims_fail():
-    # The body never ran the study: what the 2026 entry looked like after the cut.
+def test_unsupported_claims_only_warn():
+    # The body never ran the study: what the 2026 entry looked like after the cut. It warns
+    # rather than fails, because 3 of 26 O papers of 2026 tripped the old fail by naming the
+    # same analysis differently in the body; the empty heading is what fails.
     messages = check_summary_claims(pages(BODY + " Sensitivity matters here."), prose_end=4)
-    assert [m.level for m in messages] == ["fail"]
+    assert [m.level for m in messages] == ["warn"]
     assert "Monte Carlo (0 mentions" in messages[0].message
     assert "Spearman" in messages[0].message
+
+
+def test_acronym_and_other_phrasings_count_as_mentions():
+    # 2618925 writes MCMC after the first use; 2611034 writes "uncertainty intervals".
+    summary = "We sample by Monte Carlo and report an uncertainty analysis."
+    body = ("Markov Chain Monte Carlo (MCMC) draws the votes. The MCMC chain mixes well. "
+            "We give uncertainty intervals for each couple; the uncertainty intervals are narrow.")
+    assert unsupported_summary_claims(summary, body) == []
 
 
 def test_a_single_thin_term_only_warns():

@@ -42,6 +42,19 @@ CONTROL_RE = re.compile(r"(?<!\d)(\d{7})(?!\d)")
 OFFICIAL_PLACEHOLDERS = {"1111111", "0000000"}
 CONTROL_LABEL_RE = re.compile(r"Control\s*Number[^\d]{0,40}(\d{7})", re.I | re.S)
 AI_REPORT_RE = re.compile(r"Report\s+on\s+(?:the\s+)?Use\s+of\s+AI", re.I)
+# The line that opens the AI report. COMAP's title is "Report on Use of AI (Tools)"; the 26
+# O papers of 2026 also use "A AI Use Report", "A Use of AI" (an appendix letter) and "Report
+# of Use on AI". Only a line that is the heading and nothing else counts, so an F-problem
+# sentence about the use of AI is not taken for the report.
+AI_REPORT_HEADING_RE = re.compile(
+    r"^\s*(?:(?:Appendix\s+)?[A-Z]\s*[.:]?\s+|\d+(?:\.\d+)*\.?\s+|Appendix\s*[:.]?\s+)?"
+    r"(?:Report\s+(?:on|of)\s+(?:the\s+)?Use\s+(?:of|on)\s+(?:the\s+)?AI(?:\s+Tools?)?"
+    r"|(?:The\s+)?Use\s+of\s+AI(?:\s+Tools?)?"
+    r"|AI\s+(?:Tools?\s+)?(?:Use|Usage)(?:\s+Report)?"
+    r"|Report\s+on\s+AI(?:\s+(?:Tools?|Use|Usage))?)\s*:?\s*$",
+    re.I,
+)
+PAGE_HEADER_LINE_RE = re.compile(r"^\s*(?:Team\b|Page\s+\d|Control\s*Number|\d{7}\s*$|\d{1,2}\s*$)", re.I)
 REFERENCES_RE = re.compile(r"(?m)^\s*(?:\d+\s*\.?\s*)?(?:References|Bibliography|Reference List)\s*$", re.I)
 EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z][\w.]*")
 SCHOOL_RE = re.compile(r"\b(?:University|College|Institute of Technology|Polytechnic)\b")
@@ -94,15 +107,44 @@ def is_toc_page(page: str) -> bool:
     return bool(TOC_HEAD_RE.search(page)) or len(DOT_LEADER_RE.findall(page)) >= 3
 
 
-def ai_report_start(pages: list[str]) -> int | None:
-    """1-based page where the Report on Use of AI begins (never the summary or the ToC)."""
+def ai_report_location(pages: list[str]) -> tuple[int, bool] | None:
+    """(1-based page, whether the report starts at the top of that page), or None.
+
+    The report follows the references, so the first heading on or after the References page
+    is taken; failing that, the last one anywhere. One 2026 O paper starts its AI report in the
+    middle of the References page, and that page still counts toward the 25.
+    """
+    refs = references_start(pages)
+    hits: list[tuple[int, bool]] = []
     for index, page in enumerate(pages):
         if index == 0 or is_toc_page(page):
             continue
-        head = "\n".join(page.splitlines()[:12])
-        if AI_REPORT_RE.search(head):
-            return index + 1
-    return None
+        lines = [line for line in page.splitlines() if line.strip()]
+        for position, line in enumerate(lines):
+            if AI_REPORT_HEADING_RE.match(line):
+                at_top = all(PAGE_HEADER_LINE_RE.match(before) for before in lines[:position])
+                hits.append((index + 1, at_top))
+                break
+    if not hits:
+        return None
+    after_refs = [hit for hit in hits if refs and hit[0] >= refs]
+    return after_refs[0] if after_refs else hits[-1]
+
+
+def ai_report_start(pages: list[str]) -> int | None:
+    """1-based page where the Report on Use of AI begins (never the summary or the ToC)."""
+    location = ai_report_location(pages)
+    return location[0] if location else None
+
+
+def pages_before_ai_report(pages: list[str]) -> int:
+    """Pages that count toward the limit: everything before the AI report, including the page
+    it starts on when it starts below other content."""
+    location = ai_report_location(pages)
+    if not location:
+        return len(pages)
+    page, at_top = location
+    return page - 1 if at_top else page
 
 
 def references_start(pages: list[str]) -> int | None:
@@ -179,7 +221,7 @@ def check_page_roles(pages: list[str], config: WorkflowConfig) -> tuple[list[Che
     messages: list[CheckMessage] = []
     ai_start = ai_report_start(pages)
     refs = references_start(pages)
-    counted = (ai_start - 1) if ai_start else len(pages)
+    counted = pages_before_ai_report(pages)
     if ai_start and refs and ai_start < refs:
         messages.append(CheckMessage(
             "fail",
@@ -187,7 +229,7 @@ def check_page_roles(pages: list[str], config: WorkflowConfig) -> tuple[list[Che
             f"{refs}). COMAP: add it following the end of your report.",
         ))
     if ai_start:
-        measured_ai = len(pages) - ai_start + 1
+        measured_ai = len(pages) - counted
         if measured_ai != config.ai_report_pages:
             messages.append(CheckMessage(
                 "warn",
@@ -199,7 +241,9 @@ def check_page_roles(pages: list[str], config: WorkflowConfig) -> tuple[list[Che
         messages.append(CheckMessage(
             "fail",
             f"{counted} pages before the AI report, above the {config.contest_page_limit}-page "
-            f"limit (it covers the Summary Sheet, contents, references, appendices and code).",
+            f"limit (it covers the Summary Sheet, contents, references, appendices and code). "
+            f"Three of the 26 O papers of 2026 ran 26 pages by numbering their pages from after "
+            f"the Summary Sheet; the rule counts the Summary Sheet, so do not rely on that.",
         ))
     return messages, counted, ai_start
 
