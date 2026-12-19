@@ -46,7 +46,7 @@
     "max_pdf_mb": 20.0,
     "_calibration_comment": "award_base_rate_note: free text printed in the v2 gate report, e.g. the share of your school's teams at Honorable Mention or above last year. Any expectation starts from it; the gate verdict is 'no known defects', not a forecast.",
     "award_base_rate_note": "",
-    "_paper_hygiene_comment": "Paper hygiene (paper_hygiene_checker); lines from reports/award_corpus_measurements.md (147 O papers). Notes to teammates and tool traces fail (0/147). Warn: defensive disclaimers (at least hedge_min_count hits and more than hedge_warn_per_10k per 10k words; 0/147 O papers), title longer than title_max_words or with a dash, fewer than 3 numbers on the Summary Sheet, median words per body page above max_words_per_page (O max 484), landscape pages.",
+    "_paper_hygiene_comment": "Paper hygiene (paper_hygiene_checker); lines calibrated on reports/award_corpus_measurements.md (188 O papers, 2018-2026). Notes to teammates and tool traces fail (0/188). Warn: defensive disclaimers (at least hedge_min_count hits and more than hedge_warn_per_10k per 10k words; 0/188 O papers), title longer than title_max_words or with a dash, fewer than 3 numbers on the Summary Sheet, median words per body page above max_words_per_page (O max 484), landscape pages.",
     "hedge_min_count": 5,
     "hedge_warn_per_10k": 3.0,
     "title_max_words": 20,

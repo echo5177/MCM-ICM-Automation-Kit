@@ -9,7 +9,7 @@ the real work (no paper / no judge review yet) -- that is the point.
 Usage:
     python scripts/new_problem.py --name ProbB
     python scripts/new_problem.py --name ProbB --problem-letter B
-    python scripts/new_problem.py --name ProbB --year 2027 --dir "D:/documents/MCM&ICM/2027/MCM_Automation"
+    python scripts/new_problem.py --name ProbB --year 2027 --dir ../contests
 
 The repo is named Simulation_<year>MCM-ICM_<name>; <year> defaults to the next contest.
 """

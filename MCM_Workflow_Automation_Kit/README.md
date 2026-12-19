@@ -1,80 +1,53 @@
-# MCM Workflow Automation Kit
+# MCM Workflow Automation Kit (v2)
 
-Local-first automation kit for reusable MCM/ICM project checks.
+Local-first, deterministic **20-node quality gate** for contest-grade MCM/ICM submissions.
 
-The kit does not replace Codex or human modeling judgment. It provides
-deterministic workflow nodes for source provenance, data audit, result
-consistency checks, paper QA, run logging, and release packet creation.
+The Kit does not replace modeling judgment or a human's final eye. It guarantees that no *known* structural, numerical, provenance, formatting, or submission defect slips past quietly.
 
 ## Quick Start
 
-```powershell
+```bash
+# Run all 20 checks (prints a color-free terminal table + writes reports/workflow/*)
 python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --mode check
+
+# Fast iteration on specific nodes
+python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --only submission_checker paper_hygiene_checker
+
+# Test final-stage strictness without editing workflow_config.json
+python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --stage final
+
+# Machine-readable JSON output
+python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --json
+
+# Run your scripts/run_all.py modeling pipeline before the 20 gate checks
+python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --mode full
 ```
 
-Use `--mode full` after the project pipeline command in `workflow_config.json`
-is ready to be run automatically.
+When installed via `pip install -e .` (from the template repo root), the console commands `mcm-gate`, `mcm-release-packet`, and `mcm-import-flowchart` are also available directly on `PATH`.
 
-Create a release packet:
+## Companion Utilities
 
-```powershell
-python MCM_Workflow_Automation_Kit/scripts/create_release_packet.py --project-root .
-```
+- **Import a teammate's flowchart** (`.pptx`, `.ppt`, `.pdf`, `.svg`) as a cropped, metadata-stripped vector PDF with a hash receipt:
+  ```bash
+  python MCM_Workflow_Automation_Kit/import_flowchart.py flowchart.pptx --out figures/concept/workflow.pdf
+  ```
+- **Generate the Report on Use of AI** from `reports/ai_use_log.csv`:
+  ```bash
+  python scripts/build_ai_report.py --project-root .
+  ```
+- **Export `booktabs` LaTeX tables** directly from `param_ledger.csv`, `model_ladder.csv`, and `requirements.csv` (preventing prose/table drift):
+  ```bash
+  python scripts/export_ledger_tables.py --project-root .
+  ```
+- **Create the final release packet** (enforces `release_stage: final` and `v2_gate: NO KNOWN DEFECTS` by default; copies `<control>.pdf` and computes SHA-256 checksums; pass `--allow-draft` to package a draft):
+  ```bash
+  python MCM_Workflow_Automation_Kit/scripts/create_release_packet.py --project-root .
+  ```
 
-## Design
+## Architecture & Conventions
 
-- Keep project-specific modeling code in the project repository.
-- Keep reusable checks in this kit.
-- Let Codex search for public data when needed, then record accepted sources in
-  `reports/data_source_manifest.csv`.
-- Write reports under `reports/workflow/`.
-- Write transient state and logs under `MCM_Workflow_Automation_Kit/runs/`.
-- Keep all text outputs UTF-8 encoded for Windows compatibility.
-
-## Nodes
-
-- `source_checker`: validates source manifest schema, metadata, local files, and
-  SHA-256 hashes before modeling begins.
-- `data_auditor`: profiles configured raw CSV files and writes JSON/Markdown
-  audit reports.
-- `result_checker`: compares the paper against `key_results.csv`,
-  `figure_manifest.csv`, figure files, and table files.
-- `diagram_checker`: verifies structured diagram source files, rendered PNGs,
-  and manifest provenance for high-information concept figures.
-- `paper_reviewer`: performs deterministic PDF/LaTeX QA and stores reviewer
-  prompts for later AI review loops.
-- `v1_gate`: summarizes node statuses and classifies known warnings for the
-  reusable Kit v1.0 quality gate.
-- `create_release_packet`: copies configured final artifacts into
-  `release/<timestamp>/`.
-
-## Reports
-
-The command writes:
-
-```text
-reports/workflow/data_audit.json
-reports/workflow/source_vetting_report.md
-reports/workflow/data_audit_report.md
-reports/workflow/result_consistency_report.md
-reports/workflow/diagram_qa_report.md
-reports/workflow/paper_qa_report.md
-reports/workflow/v1_gate_report.md
-reports/workflow/workflow_run_summary.md
-```
-
-Node execution logs and `state.json` are written under
-`MCM_Workflow_Automation_Kit/runs/<timestamp>/`.
-
-## External Data
-
-When a problem requires public external data, use:
-
-```powershell
-python scripts/fetch_external_data.py --dry-run
-python scripts/fetch_external_data.py --update-hashes
-python MCM_Workflow_Automation_Kit/run_workflow.py --project-root . --mode check
-```
-
-See `docs/External_Data_Acquisition_Workflow.md` for the Codex web-search
-boundary and the required evidence trail.
+- Keep problem-specific modeling code in `src/` and `scripts/run_all.py`; keep reusable checks in this Kit.
+- `--config` defaults automatically to `<project-root>/MCM_Workflow_Automation_Kit/workflow_config.json` when present (falling back to the Kit's own config).
+- Deterministic reports are written under `reports/workflow/`; per-run execution logs and `state.json` are stored under `<project-root>/MCM_Workflow_Automation_Kit/runs/<timestamp>/`.
+- Pure-Python `pypdf` fallbacks cover PDF page count, text extraction, metadata, and landscape checks even when Poppler (`pdftotext`/`pdfinfo`) is unavailable. `visual_qa_packet` renders pages and stitches an all-page `contact_sheet.png` via Pillow.
+- All 20 nodes and their inputs/outputs are documented in `docs/Workflow_Node_Map.md`.

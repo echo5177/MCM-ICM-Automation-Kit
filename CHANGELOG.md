@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-20 · 开源基建（MIT / CI / pyproject.toml）与 v2 文档、配置模板对齐
+
+此前仓库作为公开 GitHub 项目缺少开源许可证、自动化 CI、标准 `pip`/`uv` 打包入口；子目录 `MCM_Workflow_Automation_Kit/README.md` 与 `Workflow_Node_Map.md` 仍停留在 7 节点 v1 描述且引用已不存在的脚本；`templates/workflow_config.template.json` 落后于正式配置漏掉 `judge_review_file` 等字段，`new_problem.py` 文档里还残留个人本机路径。
+
+- 开源与打包基建：新增 MIT `LICENSE`、`.github/workflows/ci.yml`（Ubuntu + Windows × Python 3.10 / 3.12 自动跑 `pytest` 与 CLI 冒烟测试）、`pyproject.toml` 与 `mcm_workflow_kit/cli.py`，提供 `mcm-gate`、`mcm-release-packet`、`mcm-import-flowchart` 命令行入口。
+- 配置同步与去个人路径：对齐 `workflow_config.json` 与 `templates/workflow_config.template.json` 并新增防漂移回归测试 `tests/test_oss_and_config_parity.py`（同时校验 Skill 链接完整性与零断链）；清理 `scripts/new_problem.py` 个人路径示例。
+- 文档全面升级至 v2：重写 `README.md`、`MCM_Workflow_Automation_Kit/README.md` 与 `docs/Workflow_Node_Map.md`，补齐 20 个门禁节点全览、新 CLI 参数、Skill 10 文档图谱、`install_skill.py`、`export_ledger_tables.py`、CI/License 徽章及终端输出示例。
+
 ## 2026-12-20 · 基于 188 篇 O 奖实测（含 41 篇 2026 A–F）与国赛经验重构方法论
 
 原 `skill/` 方法论停留在半年前的 147 篇语料与早期规范，缺少分题型 A–F 实战指南和图表选型规范，同时存在图密度底线自相矛盾（`0.60` vs `0.30`）、评审量表与 `judge_review_gate.py` 键名不对齐、统计口径与官方数据深审缺失、以及国赛 Kit 剩余核心经验尚未移植等问题。
