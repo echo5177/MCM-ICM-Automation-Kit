@@ -68,11 +68,16 @@ def _value_variants(value: str) -> set[str]:
 
 
 SIUNITX_NUM_RE = re.compile(r"\\num(?:\[[^\]]*\])?\{([^{}]+)\}")
+MATH_SIGN_RE = re.compile(r"\$\s*([+-])\s*\$")
+MATH_NUM_RE = re.compile(r"\$\s*([+-]?\d+(?:[.,]\d+)?(?:\s*\\%|%)?)\s*\$")
 
 
 def _normal_text(text: str) -> str:
-    # Unwrap \num{...}, unescape LaTeX \% so 73.56\% matches 73.56%, and drop thousand commas.
+    # Unwrap \num{...}, normalize Unicode/LaTeX math minus ($-$6.11, $-6.11$), unescape \%, drop commas.
+    text = text.replace("\u2212", "-")
     text = SIUNITX_NUM_RE.sub(r"\1", text)
+    text = MATH_SIGN_RE.sub(r"\1", text)
+    text = MATH_NUM_RE.sub(r"\1", text)
     text = text.replace(r"\%", "%")
     return text.replace(",", "").lower()
 

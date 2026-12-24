@@ -133,13 +133,17 @@ def evaluate_rows(
                 )
             )
 
-        # Open-license expectation for anything used as data.
-        if artifact == "data" and not _has_keyword(license_text, OPEN_LICENSE_KEYWORDS):
+        # Open-license expectation for external data files (official COMAP contest datasets are exempt).
+        is_official = (
+            source_type in {"official_problem", "official_provided", "contest_dataset"}
+            or role == "official_problem"
+        )
+        if artifact == "data" and not is_official and not _has_keyword(license_text, OPEN_LICENSE_KEYWORDS):
             messages.append(
                 CheckMessage(
                     "warn",
-                    f"{source_id}: dataset license/terms do not clearly state open/free reuse "
-                    f"('{license_text[:60]}'). The problem requires open-licensed data.",
+                    f"{source_id}: external dataset license/terms do not clearly state open/free reuse "
+                    f"('{license_text[:60]}'). Document public/open reuse terms for external data.",
                 )
             )
 

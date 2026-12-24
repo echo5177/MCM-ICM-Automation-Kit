@@ -227,7 +227,9 @@ def check_prose_structure(tex_text: str, config: WorkflowConfig) -> list[CheckMe
         between = tex_text[end_i:start_j]
         if SECTIONING_RE.search(between):
             continue  # a heading between floats is fine, not an image dump
-        if len(re.sub(r"%.*", "", between).strip()) < config.stacked_float_gap_chars:
+        # Strip unescaped LaTeX comments (%) without truncating after escaped \%.
+        between_no_comments = re.sub(r"(?m)(?<!\\)((?:\\\\)*)%.*", r"\1", between)
+        if len(between_no_comments.strip()) < config.stacked_float_gap_chars:
             stacked += 1
     if stacked:
         messages.append(

@@ -66,6 +66,21 @@ HEDGES = re.compile(
 )
 DASHES = re.compile(r"—|–|\s-\s|--")
 APPENDIX_RE = re.compile(r"\\appendix\b|\\section\*?\s*\{\s*Appendi", re.I)
+AI_REPORT_TEX_RE = re.compile(
+    r"\\(?:sub)*section\*?\s*\{\s*(?:"
+    r"Report\s+(?:on|of)\s+(?:the\s+)?Use\s+(?:of|on)\s+(?:the\s+)?AI(?:\s+Tools?)?"
+    r"|AI\s+(?:Tools?\s+)?(?:Use|Usage)(?:\s+Report)?"
+    r"|(?:The\s+)?Use\s+of\s+AI(?:\s+Tools?)?"
+    r")\s*:?\s*\}",
+    re.I,
+)
+CODE_ENV_RE = re.compile(
+    r"\\begin\{(verbatim|lstlisting|minted|Verbatim)\}.*?\\end\{\1\}",
+    re.S,
+)
+VERB_CMD_RE = re.compile(r"\\verb\*?(.)(?:(?!\1).)*\1")
+MD_BACKTICK_RE = re.compile(r"(?<!`)(?<!\\)`([^`\n]{1,80})`(?!`)")
+MD_BOLD_RE = re.compile(r"(?<!\\)\*\*([A-Za-z][^*\n]{1,50}[A-Za-z0-9])\*\*")
 
 # --- the Summary names an analysis the body barely mentions: warn ----------------------------
 # The 2026 MCM A entry cut ten pages in its last half hour. Its Summary still promised a
@@ -150,6 +165,36 @@ def check_team_facing(tex: str) -> list[CheckMessage]:
         f"{len(hits)} note(s) to the team left in the paper: " + "; ".join(hits[:5])
         + ". Version history and tool names belong in the team's records; a judge reading them "
           "sees an unfinished draft. (0 of 147 O papers contain any.)",
+    )]
+
+
+def _tex_body_before_backmatter(tex: str) -> str:
+    """Slice LaTeX source before Appendix or post-References Report on Use of AI."""
+    cut = len(tex)
+    for regex in (APPENDIX_RE, AI_REPORT_TEX_RE):
+        match = regex.search(tex)
+        if match and match.start() < cut:
+            cut = match.start()
+    return tex[:cut]
+
+
+def check_markdown_leaks(tex_body: str) -> list[CheckMessage]:
+    """Warn when Markdown backticks (`code`) or **bold** leak into LaTeX prose."""
+    cleaned = CODE_ENV_RE.sub("", tex_body)
+    cleaned = VERB_CMD_RE.sub("", cleaned)
+    leaks: list[str] = []
+    for match in MD_BACKTICK_RE.finditer(cleaned):
+        leaks.append(f"backticks: `{match.group(1)[:40]}`")
+    for match in MD_BOLD_RE.finditer(cleaned):
+        leaks.append(f"markdown bold: **{match.group(1)[:40]}**")
+    if not leaks:
+        return []
+    return [CheckMessage(
+        "warn",
+        f"{len(leaks)} Markdown syntax leak(s) in LaTeX source: "
+        + "; ".join(leaks[:4])
+        + r". Paired backticks render as opening quotes in LaTeX; use \texttt{...} or plain text, "
+          r"and \textbf{...} instead of **bold**.",
     )]
 
 
@@ -361,9 +406,10 @@ def run_paper_hygiene_checks(project_root: str | Path, config: WorkflowConfig) -
 
     if tex_path.is_file():
         tex = read_tex_expanded(tex_path, root)
-        body_end = APPENDIX_RE.search(tex)
+        body_tex = _tex_body_before_backmatter(tex)
         messages += check_team_facing(tex)
-        messages += check_machine_phrases(tex[: body_end.start()] if body_end else tex)
+        messages += check_machine_phrases(body_tex)
+        messages += check_markdown_leaks(body_tex)
         messages += check_empty_sections(empty_sections_in_tex(tex))
     elif pages:
         # A Word-built paper (the 2026 ProbA entry was one): read what the judges read.

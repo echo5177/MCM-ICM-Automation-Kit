@@ -136,19 +136,33 @@ def _group_counts(
     return groups
 
 
-def _read_tabular(path: Path) -> pd.DataFrame:
+CSV_ENCODING_FALLBACKS: tuple[str, ...] = ("utf-8-sig", "cp1252", "latin-1")
+
+
+def _read_delimited_with_fallback(path: Path, *, sep: str = ",") -> tuple[pd.DataFrame, str]:
+    last_err: UnicodeDecodeError | None = None
+    for enc in CSV_ENCODING_FALLBACKS:
+        try:
+            return pd.read_csv(path, sep=sep, encoding=enc), enc
+        except UnicodeDecodeError as exc:
+            last_err = exc
+    assert last_err is not None
+    raise last_err
+
+
+def _read_tabular(path: Path) -> tuple[pd.DataFrame, str]:
     suffix = path.suffix.lower()
     if suffix == ".csv":
-        return pd.read_csv(path, encoding="utf-8-sig")
+        return _read_delimited_with_fallback(path, sep=",")
     if suffix == ".tsv":
-        return pd.read_csv(path, sep="\t", encoding="utf-8-sig")
+        return _read_delimited_with_fallback(path, sep="\t")
     if suffix in {".xlsx", ".xls"}:
-        return pd.read_excel(path)
+        return pd.read_excel(path), "excel"
     if suffix == ".parquet":
-        return pd.read_parquet(path)
+        return pd.read_parquet(path), "parquet"
     if suffix == ".json":
-        return pd.read_json(path)
-    return pd.read_csv(path, encoding="utf-8-sig")
+        return pd.read_json(path), "utf-8"
+    return _read_delimited_with_fallback(path, sep=",")
 
 
 def audit_csv_file(
@@ -157,13 +171,14 @@ def audit_csv_file(
     group_columns: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     file_path = Path(path)
-    df = _read_tabular(file_path)
+    df, encoding = _read_tabular(file_path)
     numeric_columns = [
         column for column in df.columns if pd.api.types.is_numeric_dtype(df[column])
     ]
 
     return {
         "path": display_path or str(file_path),
+        "encoding": encoding,
         "rows": int(len(df)),
         "columns": int(len(df.columns)),
         "column_names": [str(c) for c in df.columns],
@@ -246,10 +261,13 @@ def render_data_audit_markdown(result: DataAuditResult) -> list[str]:
         lines.extend(f"- {m.level.upper()}: {m.message}" for m in result.messages)
         lines.append("")
     for file_audit in result.files:
+        enc = file_audit.get("encoding", "")
+        enc_line = [f"- Encoding: {enc}"] if enc else []
         lines.extend(
             [
                 f"## {file_audit['path']}",
                 "",
+                *enc_line,
                 f"- Rows: {file_audit['rows']}",
                 f"- Columns: {file_audit['columns']}",
                 f"- Missing values: {file_audit['missing_values']}",

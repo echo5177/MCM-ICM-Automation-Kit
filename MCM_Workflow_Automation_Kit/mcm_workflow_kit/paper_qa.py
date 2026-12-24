@@ -80,7 +80,8 @@ def scan_latex_log(log_text: str) -> list[CheckMessage]:
     for line in log_text.splitlines():
         if line.startswith("Package: rerunfilecheck"):
             continue
-        if any(pattern in line for pattern in LATEX_FAILURE_PATTERNS):
+        stripped = line.lstrip()
+        if stripped.startswith("! ") or any(pattern in line for pattern in LATEX_FAILURE_PATTERNS):
             messages.append(CheckMessage("fail", line.strip()))
         elif any(pattern in line for pattern in LATEX_WARNING_PATTERNS):
             messages.append(CheckMessage("warn", line.strip()))

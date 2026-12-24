@@ -116,6 +116,7 @@ def header_control_number(pages: list[str]) -> str:
 
 TOC_HEAD_RE = re.compile(r"(?m)^\s*(?:Table of )?Contents\s*$")
 DOT_LEADER_RE = re.compile(r"(?:\.\s){5,}")
+TOC_ENTRY_NUM_RE = re.compile(r"[A-Za-z]\s+\d{1,2}\s*$")
 
 
 def is_toc_page(page: str) -> bool:
@@ -128,6 +129,35 @@ def is_toc_page(page: str) -> bool:
     return bool(TOC_HEAD_RE.search(page)) or len(DOT_LEADER_RE.findall(page)) >= 3
 
 
+def _looks_like_toc_continuation(page: str) -> bool:
+    """Detect a sparse ToC overflow tail (e.g., 1-2 entries spilling onto page 3)."""
+    if DOT_LEADER_RE.search(page):
+        return True
+    non_header = [
+        ln.strip()
+        for ln in page.splitlines()
+        if ln.strip() and not PAGE_HEADER_LINE_RE.match(ln)
+    ]
+    if not non_header or len(non_header) > 10:
+        return False
+    has_numbered_entry = any(TOC_ENTRY_NUM_RE.search(ln) for ln in non_header)
+    has_prose_sentence = any(len(ln) >= 60 and ln.endswith((".", "!", "?")) for ln in non_header)
+    return has_numbered_entry and not has_prose_sentence
+
+
+def _toc_page_indices(pages: list[str]) -> set[int]:
+    """0-based indices of all ToC pages, including sparse tail overflow pages."""
+    toc: set[int] = set()
+    for index, page in enumerate(pages):
+        if index == 0:
+            continue
+        if is_toc_page(page):
+            toc.add(index)
+        elif (index - 1) in toc and _looks_like_toc_continuation(page):
+            toc.add(index)
+    return toc
+
+
 def ai_report_location(pages: list[str]) -> tuple[int, bool] | None:
     """(1-based page, whether the report starts at the top of that page), or None.
 
@@ -135,10 +165,11 @@ def ai_report_location(pages: list[str]) -> tuple[int, bool] | None:
     is taken; failing that, the last one anywhere. One 2026 O paper starts its AI report in the
     middle of the References page, and that page still counts toward the 25.
     """
+    toc_pages = _toc_page_indices(pages)
     refs = references_start(pages)
     hits: list[tuple[int, bool]] = []
     for index, page in enumerate(pages):
-        if index == 0 or is_toc_page(page):
+        if index == 0 or index in toc_pages:
             continue
         lines = [line for line in page.splitlines() if line.strip()]
         for position, line in enumerate(lines):
@@ -169,8 +200,9 @@ def pages_before_ai_report(pages: list[str]) -> int:
 
 
 def references_start(pages: list[str]) -> int | None:
+    toc_pages = _toc_page_indices(pages)
     for index, page in enumerate(pages):
-        if index == 0 or is_toc_page(page):
+        if index == 0 or index in toc_pages:
             continue
         if REFERENCES_RE.search(page):
             return index + 1
