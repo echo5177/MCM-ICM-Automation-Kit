@@ -61,7 +61,6 @@
         "tables",
         "data/raw",
         "data/processed",
-        "environment.yml",
-        "requirements-lock.txt"
+        "environment.yml"
     ]
 }

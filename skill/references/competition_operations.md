@@ -61,7 +61,7 @@ From problem release until submission, COMAP rules govern every action taken on 
 
 - **No human outside the team:** Not advisors, classmates, forums, or paid services.
 - **No contest discussion pages or other teams' solutions:** COMAP actively monitors the web (*"Unsuccessful Participant - Web"* / *"Disqualified - Web"*). Do not search the problem title/number; never open CSDN, Zhihu, Bilibili, Xiaohongshu, Weibo, Reddit, Quora, Math.SE, WeChat articles, contest-service sites, or GitHub repos created after problem release. `source_checker` fails any URL on blocked discussion hosts (and scans both manifests and `.tex`/`.bib` files).
-- **Primary sources only:** Agencies, dataset repositories, peer-reviewed journals, textbooks, official engineering/software documentation. Record every source in `data/data_source_manifest.csv` as it is used.
+- **Primary sources only:** Agencies, dataset repositories, peer-reviewed journals, textbooks, official engineering/software documentation. Record every source in `reports/data_source_manifest.csv` as it is used.
 - **Log every AI tool as it is used** in `reports/ai_use_log.csv` (including LLMs, translators, code copilots, and any illustrative image generator). Generate the draft Report on Use of AI from the log via `scripts/build_ai_report.py`.
 - **Keep the repo private** until official contest results are announced.
 
@@ -135,7 +135,7 @@ Keep `"release_stage": "draft"` in `workflow_config.json` while iterating so reb
 Build all of these *before* problems drop:
 - Compiling LaTeX skeleton (`templates/paper_main.template.tex`) with Summary Sheet header, continuous physical page numbering, per-page control-number header, tuned float parameters, and clean `booktabs` notation/parameter table macros;
 - Shared `src/figure_style.py` (`templates/figure_style.template.py`) fixing palette, typography, PDF+PNG export, and US Letter widths;
-- Ledger templates (`requirements.csv`, `model_ladder.csv`, `param_ledger.csv`, `ai_use_log.csv`, `data_source_manifest.csv`) wired to `scripts/export_ledger_tables.py`;
+- Ledger templates (`requirements.csv`, `model_ladder.csv`, `param_ledger.csv`, `ai_use_log.csv`, `data_source_manifest.csv`) plus `scripts/export_ledger_tables.py` (for `param_ledger.csv` and `model_ladder.csv`);
 - Kit checks running green on the empty scaffold (`scripts/new_problem.py`).
 
 Related: `award_patterns.md` (empirical O-paper benchmarks & skeleton), `problem_playbook.md` (Hours 0–6 A–F routing), `paper_standards.md` (layout & drafting), `judge_rubric.md` (release review).

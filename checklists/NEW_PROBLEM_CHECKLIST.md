@@ -13,8 +13,8 @@ cd ../Simulation_2027MCM-ICM_ProbB     # the prefix carries the next contest's y
 conda env create -f environment.yml    # or reuse the shared 'mcm' env
 ```
 
-Load the Skill `mcm-icm-competition-paper` (copied under this repo's `skill/`) so the
-agent follows the paper standards while writing.
+Load the Skill `mcm-icm-competition-paper` (installed globally via `python scripts/install_skill.py`
+in the Kit template repo) so the agent follows the paper standards while writing.
 
 ## 0b. Contest-window rules
 
@@ -68,8 +68,8 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
       figures/concept/workflow.pdf`, register it with `"origin": "user"`, and place it as an
       ordinary portrait figure. Never a landscape page.
 - [ ] **Export ledger tables.** Run `python scripts/export_ledger_tables.py --project-root .`
-      to auto-generate `booktabs` LaTeX tables from `param_ledger.csv`, `model_ladder.csv`, and
-      `requirements.csv` so prose and tables stay drift-free.
+      to auto-generate US-Letter `booktabs` LaTeX tables from `param_ledger.csv` and
+      `model_ladder.csv` so prose and tables stay drift-free.
 - [ ] Write the paper on `paper/main.tex` (already built on the official template). Fill the
       full allowance with substance: aim for ~20-25 counted pages. Keep physical page numbering
       continuous from Page 1 (do not reset after the ToC), and keep the AI Use Report

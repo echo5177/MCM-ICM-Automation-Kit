@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-24 · 基于 2025 MCM C 题端到端全流程实战演练的门禁、渲染质检与模板修复
+
+用上下文干净的子代理从零跑通 2025 MCM Problem C（官方 5 份 CSV + 25+1 页 LaTeX + Visual QA + 多角色评审 + 发布包），结合人工监督逐页审查 PDF 与执行轨迹，集中暴露并修复了 12 处实战盲区与误报：
+
+- **门禁脚本鲁棒性与盲区补齐**：`data_auditor.py` 增加 `utf-8-sig -> cp1252 -> latin-1` 编码回退并记录编码（修复 COMAP 官方 cp1252 CSV 崩溃）；`paper_qa.py` 捕获全部 `^! ` 致命 TeX 报错；`submission_checker.py` 识别多页目录稀疏尾页，避免误判 AI 报告页码导致正文页数归零；`mcm_format_checker.py` 修复 `\%` 被误当注释截断触发堆叠图误报；`paper_hygiene_checker.py` 将参考文献后的 AI 报告排除出正文 `.py` 词条检查，并新增 LaTeX 正文 Markdown 反引号/加粗残留检测；`source_role_checker.py` 豁免官方赛题数据集的开源协议告警；`result_checker.py` 归一化 `$-$6.11` 与 Unicode 负号。
+- **渲染期配图质检升级（`figure_render_qa.py` & `visual_qa_packet.py`）**：跳过 `ax.axis("off")` 隐藏坐标轴刻度消除架构图误报；用 2D SAT 旋转包围盒取代轴对齐包围盒消除热力图斜标签误报；新增 `text_collisions` 实测抓出真实图内瑕疵（图例遮挡数值标签、标注撞上坐标轴标题、标注互撞）并接入 `visual_qa_packet` 汇总。
+- **模板、导出器与文档路径对齐**：`scripts/export_ledger_tables.py` 收紧列宽与 `\tabcolsep=4pt` 适配 US Letter 12pt 版心；移除默认 `release_artifacts` 中脚手架未生成的 `requirements-lock.txt`；模板与 `paper_standards.md` 补齐 `tocloft` 保留第 2 页页眉提示；统一 `skill/` 与 `NEW_PROBLEM_CHECKLIST.md` 中的 `reports/data_source_manifest.csv` 与 `reports/external_data_needs.md` 路径。
+
 ## 2026-12-20 · 移植渲染期 matplotlib 三查与顶刊配图判据
 
 借鉴国赛侧《顶刊配图对标》与《图表能力测试》的实证结论（静态源码检查永远抓不到 `□□` 缺失字形、文字出界与刻度重叠，而 2026 美赛 O 奖自身也出现过缺失字形豆腐块与量程压扁问题），为美赛 Kit 补齐渲染期可复现质检闭环：

@@ -87,6 +87,8 @@ that follows. Close with one limitation.]
 % COMAP's 25-page limit; resetting the counter after the ToC hides 2 pages and caused
 % 3 of 26 O papers in 2026 to overrun to 26 pages). Every page after page 1 carries
 % both the team control number and its page number in the header.
+% Note: if you load tocloft to keep the ToC on one page, use \usepackage[titles]{tocloft}
+% and \tocloftpagestyle{fancy} so the Team Control Number header stays on Page 2.
 \clearpage
 \pagestyle{fancy}
 \rhead{Page \thepage\ }

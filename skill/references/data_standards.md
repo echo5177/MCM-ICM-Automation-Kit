@@ -39,7 +39,7 @@ Never drop $>5\%$ of records silently without checking whether dropped rows syst
 
 ## 3. Source Role Classification (Strict Separation)
 
-Classify every source in `data/data_source_manifest.csv` by one exact role (`source_role_checker` enforces this):
+Classify every source in `reports/data_source_manifest.csv` by one exact role (`source_role_checker` enforces this):
 
 | Role | Meaning | Allowed Paper Claim |
 | --- | --- | --- |
@@ -56,10 +56,10 @@ Classify every source in `data/data_source_manifest.csv` by one exact role (`sou
 
 ## 4. External Data Acquisition Workflow
 
-1. Write `docs/external_data_needs.md` (seeded by `templates/external_data_needs.template.md`) *before* searching: name each needed variable, units, granularity, and fallback if unavailable.
+1. Write `reports/external_data_needs.md` (seeded by `templates/external_data_needs.template.md`) *before* searching: name each needed variable, units, granularity, and fallback if unavailable.
 2. Prefer primary, official, public, stable, citable sources (government agencies: BLS, O\*NET, EIA, NOAA, EPA, NASA; international bodies: UN, World Bank, IPCC, OECD, UNESCO; peer-reviewed datasets & manufacturer datasheets). Obey contest-window blocked-host rules (`competition_operations.md`).
 3. Record rejected candidate sources and why if the selection is non-obvious.
-4. Save the actual downloaded data/evidence locally with SHA-256 hash, URL, access date, license/terms, local path, role, and where it is used in `data/data_source_manifest.csv`.
+4. Save the actual downloaded data/evidence locally with SHA-256 hash, URL, access date, license/terms, local path, role, and where it is used in `reports/data_source_manifest.csv`.
 5. Parse all raw files via reproducible scripts (`src/`); never hand-edit CSVs in Excel without logging the transformation.
 
 ---
