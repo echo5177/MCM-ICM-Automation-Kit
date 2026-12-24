@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 import io
 import json
 import logging
+import math
 from pathlib import Path
 import re
 from typing import Any, Iterable
@@ -42,6 +43,7 @@ class RenderQAReport:
     glyph_warnings: list[str] = field(default_factory=list)
     out_of_bounds_texts: list[str] = field(default_factory=list)
     tick_overlaps: list[str] = field(default_factory=list)
+    text_collisions: list[str] = field(default_factory=list)
     signal_range_warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -66,6 +68,11 @@ def _in_limits(value: float, lo: float, hi: float) -> bool:
 
 
 def _visible_tick_labels(ax, axis_name: str) -> list[Any]:
+    if not getattr(ax, "axison", True):
+        return []
+    axis_obj = ax.xaxis if axis_name == "x" else ax.yaxis
+    if not axis_obj.get_visible():
+        return []
     if axis_name == "x":
         ticks = ax.get_xticks()
         labels = ax.get_xticklabels()
@@ -113,8 +120,11 @@ def _collect_checked_texts(fig) -> list[tuple[str, Any]]:
             continue
         prefix = f"ax{idx}"
         _add(f"{prefix}.title", ax.title)
-        _add(f"{prefix}.xlabel", ax.xaxis.label)
-        _add(f"{prefix}.ylabel", ax.yaxis.label)
+        ax_on = getattr(ax, "axison", True)
+        if ax_on and ax.xaxis.get_visible():
+            _add(f"{prefix}.xlabel", ax.xaxis.label)
+        if ax_on and ax.yaxis.get_visible():
+            _add(f"{prefix}.ylabel", ax.yaxis.label)
         for t in ax.texts:
             _add(f"{prefix}.text", t)
         for t in _visible_tick_labels(ax, "x"):
@@ -129,40 +139,183 @@ def _collect_checked_texts(fig) -> list[tuple[str, Any]]:
     return items
 
 
+def _oriented_text_corners(lbl: Any, renderer: Any) -> list[tuple[float, float]] | None:
+    """Return the 4 display-pixel corners of a (possibly rotated) Text artist."""
+    bb = lbl.get_window_extent(renderer=renderer)
+    if bb.width <= 0 or bb.height <= 0:
+        return None
+    rot = float(lbl.get_rotation() or 0.0) % 360.0
+    mod90 = rot % 90.0
+    if mod90 <= 5.0 or mod90 >= 85.0:
+        return [(bb.x0, bb.y0), (bb.x1, bb.y0), (bb.x1, bb.y1), (bb.x0, bb.y1)]
+
+    text = str(lbl.get_text())
+    lines = text.splitlines() or [text]
+    prop = lbl.get_fontproperties()
+    ismath = bool(lbl.get_usetex() or ("$" in text and text.count("$") >= 2))
+    try:
+        dims = [
+            renderer.get_text_width_height_descent(line, prop, ismath=ismath)
+            for line in lines
+        ]
+        w = max(float(d[0]) for d in dims)
+        h = sum(float(d[1]) for d in dims)
+    except Exception:  # noqa: BLE001 - fall back to axis-aligned bbox on exotic mathtext
+        return [(bb.x0, bb.y0), (bb.x1, bb.y0), (bb.x1, bb.y1), (bb.x0, bb.y1)]
+    if w <= 0 or h <= 0:
+        return [(bb.x0, bb.y0), (bb.x1, bb.y0), (bb.x1, bb.y1), (bb.x0, bb.y1)]
+
+    cx = 0.5 * (bb.x0 + bb.x1)
+    cy = 0.5 * (bb.y0 + bb.y1)
+    rad = math.radians(rot)
+    ux, uy = math.cos(rad), math.sin(rad)
+    vx, vy = -uy, ux
+    hw, hh = 0.5 * w, 0.5 * h
+    return [
+        (cx - hw * ux - hh * vx, cy - hw * uy - hh * vy),
+        (cx + hw * ux - hh * vx, cy + hw * uy - hh * vy),
+        (cx + hw * ux + hh * vx, cy + hw * uy + hh * vy),
+        (cx - hw * ux + hh * vx, cy - hw * uy + hh * vy),
+    ]
+
+
+def _obb_penetration_px(
+    poly_a: list[tuple[float, float]],
+    poly_b: list[tuple[float, float]],
+) -> float:
+    """2D Separating Axis Theorem penetration depth (>0 iff boxes overlap)."""
+    min_overlap = float("inf")
+    for poly in (poly_a, poly_b):
+        for i in range(2):
+            p0, p1 = poly[i], poly[i + 1]
+            ex, ey = p1[0] - p0[0], p1[1] - p0[1]
+            norm = math.hypot(ex, ey)
+            if norm <= 1e-9:
+                continue
+            nx, ny = -ey / norm, ex / norm
+            a_proj = [px * nx + py * ny for px, py in poly_a]
+            b_proj = [px * nx + py * ny for px, py in poly_b]
+            overlap = min(max(a_proj), max(b_proj)) - max(min(a_proj), min(b_proj))
+            if overlap <= 0.0:
+                return 0.0
+            if overlap < min_overlap:
+                min_overlap = overlap
+    return 0.0 if min_overlap == float("inf") else min_overlap
+
+
 def _check_tick_overlaps(fig, renderer, tol_px: float) -> list[str]:
     overlaps: list[str] = []
     for idx, ax in enumerate(fig.axes):
         if not ax.get_visible():
             continue
 
-        x_boxes = []
+        x_items = []
         for lbl in _visible_tick_labels(ax, "x"):
-            bb = lbl.get_window_extent(renderer=renderer)
-            if bb.width > 0 and bb.height > 0:
-                x_boxes.append((bb.x0, bb.x1, bb.y0, bb.y1, lbl.get_text().strip()))
-        x_boxes.sort(key=lambda item: item[0])
-        for prev, curr in zip(x_boxes, x_boxes[1:]):
-            vert_overlap = not (prev[3] <= curr[2] or curr[3] <= prev[2])
-            if vert_overlap and (prev[1] - curr[0]) > tol_px:
-                gap = prev[1] - curr[0]
+            corners = _oriented_text_corners(lbl, renderer)
+            if corners is not None:
+                cx = sum(p[0] for p in corners) / 4.0
+                x_items.append((cx, corners, lbl.get_text().strip()))
+        x_items.sort(key=lambda item: item[0])
+        for prev, curr in zip(x_items, x_items[1:]):
+            pen = _obb_penetration_px(prev[1], curr[1])
+            if pen > tol_px:
                 overlaps.append(
-                    f"ax{idx} x-tick overlap ({gap:.1f}px): {prev[4]!r} vs {curr[4]!r}"
+                    f"ax{idx} x-tick overlap ({pen:.1f}px): {prev[2]!r} vs {curr[2]!r}"
                 )
 
-        y_boxes = []
+        y_items = []
         for lbl in _visible_tick_labels(ax, "y"):
-            bb = lbl.get_window_extent(renderer=renderer)
-            if bb.width > 0 and bb.height > 0:
-                y_boxes.append((bb.y0, bb.y1, bb.x0, bb.x1, lbl.get_text().strip()))
-        y_boxes.sort(key=lambda item: item[0])
-        for prev, curr in zip(y_boxes, y_boxes[1:]):
-            horiz_overlap = not (prev[3] <= curr[2] or curr[3] <= prev[2])
-            if horiz_overlap and (prev[1] - curr[0]) > tol_px:
-                gap = prev[1] - curr[0]
+            corners = _oriented_text_corners(lbl, renderer)
+            if corners is not None:
+                cy = sum(p[1] for p in corners) / 4.0
+                y_items.append((cy, corners, lbl.get_text().strip()))
+        y_items.sort(key=lambda item: item[0])
+        for prev, curr in zip(y_items, y_items[1:]):
+            pen = _obb_penetration_px(prev[1], curr[1])
+            if pen > tol_px:
                 overlaps.append(
-                    f"ax{idx} y-tick overlap ({gap:.1f}px): {prev[4]!r} vs {curr[4]!r}"
+                    f"ax{idx} y-tick overlap ({pen:.1f}px): {prev[2]!r} vs {curr[2]!r}"
                 )
     return overlaps
+
+
+def _bbox_overlap_metrics(a: Any, b: Any) -> tuple[float, float, float]:
+    """Return (overlap_width_px, overlap_height_px, overlap_area_ratio_vs_smaller)."""
+    ow = min(float(a.x1), float(b.x1)) - max(float(a.x0), float(b.x0))
+    oh = min(float(a.y1), float(b.y1)) - max(float(a.y0), float(b.y0))
+    if ow <= 0.0 or oh <= 0.0:
+        return 0.0, 0.0, 0.0
+    area_a = max(1.0, float(a.width) * float(a.height))
+    area_b = max(1.0, float(b.width) * float(b.height))
+    return ow, oh, (ow * oh) / min(area_a, area_b)
+
+
+def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
+    """Detect annotations occluded by legends, colliding with axis labels/titles, or overlapping each other."""
+    collisions: list[str] = []
+    for idx, ax in enumerate(fig.axes):
+        if not ax.get_visible():
+            continue
+        ax_texts: list[tuple[str, Any]] = []
+        for t in ax.texts:
+            if not t.get_visible():
+                continue
+            snippet = str(t.get_text()).strip().replace("\n", " ")[:36]
+            if not snippet:
+                continue
+            bb = t.get_window_extent(renderer=renderer)
+            if bb.width > 0 and bb.height > 0:
+                ax_texts.append((snippet, bb))
+
+        if not ax_texts:
+            continue
+
+        # 1) Annotation vs. legend occlusion.
+        legend = ax.get_legend()
+        if legend is not None and legend.get_visible():
+            leg_bb = legend.get_window_extent(renderer=renderer)
+            if leg_bb.width > 0 and leg_bb.height > 0:
+                for snippet, tbb in ax_texts:
+                    ow, oh, ratio = _bbox_overlap_metrics(tbb, leg_bb)
+                    if ow > tol_px and oh > tol_px and ratio >= 0.15:
+                        collisions.append(
+                            f"ax{idx} text {snippet!r} overlaps legend ({ratio * 100:.0f}% occluded)"
+                        )
+
+        # 2) Annotation vs. axis labels, title, and tick labels (only when axes are shown).
+        ax_on = getattr(ax, "axison", True)
+        chrome_artists: list[tuple[str, Any]] = [("title", ax.title)]
+        if ax_on and ax.xaxis.get_visible():
+            chrome_artists.append(("xlabel", ax.xaxis.label))
+            chrome_artists.extend(("xtick", t) for t in _visible_tick_labels(ax, "x"))
+        if ax_on and ax.yaxis.get_visible():
+            chrome_artists.append(("ylabel", ax.yaxis.label))
+            chrome_artists.extend(("ytick", t) for t in _visible_tick_labels(ax, "y"))
+        for role, artist in chrome_artists:
+            if artist is None or not artist.get_visible() or not str(artist.get_text()).strip():
+                continue
+            cbb = artist.get_window_extent(renderer=renderer)
+            if cbb.width <= 0 or cbb.height <= 0:
+                continue
+            csnip = str(artist.get_text()).strip().replace("\n", " ")[:30]
+            for snippet, tbb in ax_texts:
+                ow, oh, ratio = _bbox_overlap_metrics(tbb, cbb)
+                if ow > tol_px and oh > tol_px and ratio >= 0.12:
+                    collisions.append(
+                        f"ax{idx} text {snippet!r} overlaps {role} {csnip!r}"
+                    )
+
+        # 3) Pairwise annotation-vs-annotation collisions within the same axes.
+        for i in range(len(ax_texts)):
+            snip_a, bb_a = ax_texts[i]
+            for j in range(i + 1, len(ax_texts)):
+                snip_b, bb_b = ax_texts[j]
+                ow, oh, ratio = _bbox_overlap_metrics(bb_a, bb_b)
+                if ow > max(3.0, tol_px) and oh > max(3.0, tol_px) and ratio >= 0.20:
+                    collisions.append(
+                        f"ax{idx} text overlap: {snip_a!r} vs {snip_b!r}"
+                    )
+    return collisions
 
 
 def _check_signal_range(fig, min_signal_ratio: float | None) -> list[str]:
@@ -220,6 +373,7 @@ def audit_matplotlib_figure(
     raw_warnings: list[str] = []
     oob: list[str] = []
     overlaps: list[str] = []
+    collisions: list[str] = []
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -244,6 +398,7 @@ def audit_matplotlib_figure(
                     oob.append(f"{role} {snippet!r} clips canvas ({', '.join(overflows)})")
 
             overlaps = _check_tick_overlaps(fig, renderer, tick_overlap_tol_px)
+            collisions = _check_text_collisions(fig, renderer, out_of_bounds_tol_px)
 
             # Force full glyph rasterization (PNG) and vector font embedding (PDF).
             buf_png = io.BytesIO()
@@ -267,7 +422,7 @@ def audit_matplotlib_figure(
 
     if glyph_warnings:
         status = "fail"
-    elif oob or overlaps or signal_warns:
+    elif oob or overlaps or collisions or signal_warns:
         status = "warn"
     else:
         status = "pass"
@@ -282,6 +437,7 @@ def audit_matplotlib_figure(
         glyph_warnings=glyph_warnings,
         out_of_bounds_texts=oob,
         tick_overlaps=overlaps,
+        text_collisions=collisions,
         signal_range_warnings=signal_warns,
     )
 

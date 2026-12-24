@@ -161,6 +161,7 @@ def run_visual_qa(
         for key, label in (
             ("out_of_bounds_texts", "clipped text"),
             ("tick_overlaps", "overlapping tick labels"),
+            ("text_collisions", "overlapping annotation/legend/axis-label"),
             ("signal_range_warnings", "crushed signal range"),
         ):
             items = data.get(key) or []

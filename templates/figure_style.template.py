@@ -5,9 +5,9 @@ Text width of `templates/paper_main.template.tex` (US Letter, 1in left, 0.75in r
 from shrinking 10pt axis labels down to unreadable 4pt text.
 
 Calling ``save_figure(fig, "figures/generated/fig_1.pdf")`` automatically runs render-time
-Visual QA (missing glyph / tofu detection, clipped out-of-bounds text, adjacent tick
-overlap, and crushed y-signal range) and writes ``fig_1.render_qa.json`` for the Kit's
-``visual_qa_packet`` gate to inspect.
+Visual QA (missing glyph / tofu detection, clipped out-of-bounds text, rotated-aware tick
+overlap, legend/axis-label/annotation collisions, and crushed y-signal range) and writes
+``fig_1.render_qa.json`` for the Kit's ``visual_qa_packet`` gate to inspect.
 
 Usage:
     from figure_style import PALETTE, apply_mcm_style, figure_at_width, save_figure

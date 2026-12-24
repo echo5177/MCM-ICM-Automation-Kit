@@ -166,3 +166,81 @@ def test_visual_qa_packet_surfaces_render_qa_receipt_failures(tmp_path: Path) ->
     assert any("missing-glyph" in m.message and m.level == "fail" for m in res.messages)
     assert any("clipped text" in m.message and m.level == "warn" for m in res.messages)
     assert any("fig_bad.render_qa.json" in p for p in res.render_qa_receipts)
+
+
+def test_axis_off_hidden_ticks_do_not_trigger_oob_or_overlap() -> None:
+    mpl = pytest.importorskip("matplotlib")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.5, 4.0))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+    ax.text(5.0, 3.0, "Stage 1: Pipeline Architecture", ha="center", va="center")
+
+    report = audit_matplotlib_figure(fig, figure_name="workflow.pdf")
+    plt.close(fig)
+
+    assert report.status == "pass"
+    assert report.out_of_bounds_texts == []
+    assert report.tick_overlaps == []
+
+
+def test_rotated_heatmap_tick_labels_avoid_aabb_false_positives() -> None:
+    mpl = pytest.importorskip("matplotlib")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(6.4, 3.6), constrained_layout=True)
+    sports = [
+        "Athletics", "Swimming", "Cycling", "Gymnastics", "Rowing", "Wrestling",
+        "Judo", "Fencing", "Shooting", "Canoeing", "Diving", "Weightlift.",
+    ]
+    ax.imshow([[i + j for j in range(len(sports))] for i in range(4)], aspect="auto")
+    ax.set_xticks(range(len(sports)))
+    ax.set_xticklabels(sports, rotation=40, ha="right", fontsize=8)
+    ax.set_yticks(range(4))
+    ax.set_yticklabels(["USA", "CHN", "GBR", "AUS"], fontsize=8)
+
+    report = audit_matplotlib_figure(fig, figure_name="heatmap.pdf")
+    plt.close(fig)
+
+    assert report.tick_overlaps == [], f"Unexpected false overlap on rotated heatmap ticks: {report.tick_overlaps}"
+
+
+def test_legend_occlusion_and_axis_label_collision_detected(tmp_path: Path) -> None:
+    mpl = pytest.importorskip("matplotlib")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(5.5, 3.2), constrained_layout=True)
+    ax.barh([0, 1, 2], [3.0, 3.4, 4.5], label="Total RMSE")
+    ax.set_ylabel("Inter-Olympiad Volatility (CV)")
+    ax.legend(loc="center right")
+    fig.canvas.draw()
+    # Place one annotation directly inside the legend region and another colliding with ylabel.
+    ax.text(4.0, 1.0, "3.36", ha="center", va="center")
+    ylab_bb = ax.yaxis.label.get_window_extent(renderer=fig.canvas.get_renderer())
+    ylab_data = ax.transData.inverted().transform(
+        (0.5 * (ylab_bb.x0 + ylab_bb.x1), 0.5 * (ylab_bb.y0 + ylab_bb.y1))
+    )
+    ax.text(ylab_data[0], ylab_data[1], "FRA", ha="center", va="center", clip_on=False)
+
+    report = audit_matplotlib_figure(fig, figure_name="collisions.pdf")
+    plt.close(fig)
+
+    assert report.status == "warn"
+    assert any("legend" in msg for msg in report.text_collisions), report.text_collisions
+    assert any("ylabel" in msg for msg in report.text_collisions), report.text_collisions
+
+    # Also verify visual_qa_packet surfaces text_collisions from the JSON receipt.
+    fig_dir = tmp_path / "figures" / "generated"
+    fig_dir.mkdir(parents=True)
+    write_render_qa_receipt(report, fig_dir / "collisions.pdf")
+    cfg = load_config(KIT_DIR / "workflow_config.json").with_overrides(
+        paper_pdf="paper/main.pdf",
+        figures_dirs=("figures/generated",),
+    )
+    res = run_visual_qa(tmp_path, cfg)
+    assert any("annotation/legend/axis-label" in m.message for m in res.messages)
