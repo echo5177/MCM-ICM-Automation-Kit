@@ -295,7 +295,7 @@ def plot_stacked_interval_bars(
     for idx in hi_set:
         if 0 <= idx < n:
             ax.get_yticklabels()[idx].set_fontweight("bold")
-    ax.set_xlim(0, right_edge * (1.30 if value_labels is not None else 1.10))
+    ax.set_xlim(0, right_edge * (1.42 if value_labels is not None else 1.12))
     ax.set_ylim(-0.6, n - 0.4)
     if xlabel:
         ax.set_xlabel(xlabel)
@@ -305,7 +305,16 @@ def plot_stacked_interval_bars(
     ax.yaxis.grid(False)
     ax.set_axisbelow(True)
     ax.tick_params(axis="y", length=0)
-    ax.legend(loc="lower right", frameon=False, fontsize=7.4)
+    # Place frameless legend cleanly outside below the x-axis so it can never occlude bars or value labels.
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.48, -0.18),
+        ncol=2,
+        frameon=False,
+        fontsize=7.3,
+        columnspacing=1.0,
+        handlelength=1.6,
+    )
 
 
 def plot_diverging_lollipop(
@@ -348,8 +357,10 @@ def plot_diverging_lollipop(
 
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=7.9, color="#1E293B")
-    lo = min(0.0, float(np.min(vals))) - max_abs * 0.58 if n else -1.0
-    hi = max(0.0, float(np.max(vals))) + max_abs * 0.58 if n else 1.0
+    max_note_chars = max((len(str(s)) for s in notes), default=4) if notes is not None else 4
+    margin_mult = max(0.62, 0.11 * max_note_chars)
+    lo = min(0.0, float(np.min(vals))) - max_abs * margin_mult if n else -1.0
+    hi = max(0.0, float(np.max(vals))) + max_abs * margin_mult if n else 1.0
     ax.set_xlim(lo, hi)
     ax.set_ylim(-0.6, n - 0.4)
     if xlabel:
