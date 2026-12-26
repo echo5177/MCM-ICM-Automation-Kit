@@ -251,11 +251,29 @@ def _bbox_overlap_metrics(a: Any, b: Any) -> tuple[float, float, float]:
 
 
 def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
-    """Detect annotations occluded by legends, colliding with axis labels/titles, or overlapping each other."""
+    """Detect annotations occluded by legends, colliding with axis labels/titles,
+    overlapping each other, or colliding across sibling/inset axes."""
     collisions: list[str] = []
+    # Collect (owner_tag, role_label, snippet, bbox) across all axes and fig-level texts
+    # for cross-axes / inset collision detection.
+    global_items: list[tuple[str, str, str, Any]] = []
+
+    suptitle = getattr(fig, "_suptitle", None)
+    if suptitle is not None and suptitle.get_visible() and str(suptitle.get_text()).strip():
+        sbb = suptitle.get_window_extent(renderer=renderer)
+        if sbb.width > 0 and sbb.height > 0:
+            global_items.append(("fig", "suptitle", str(suptitle.get_text()).strip().replace("\n", " ")[:36], sbb))
+    for t in getattr(fig, "texts", []):
+        if t is suptitle or not t.get_visible() or not str(t.get_text()).strip():
+            continue
+        fbb = t.get_window_extent(renderer=renderer)
+        if fbb.width > 0 and fbb.height > 0:
+            global_items.append(("fig", "fig_text", str(t.get_text()).strip().replace("\n", " ")[:36], fbb))
+
     for idx, ax in enumerate(fig.axes):
         if not ax.get_visible():
             continue
+        owner = f"ax{idx}"
         ax_texts: list[tuple[str, Any]] = []
         for t in ax.texts:
             if not t.get_visible():
@@ -266,13 +284,11 @@ def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
             bb = t.get_window_extent(renderer=renderer)
             if bb.width > 0 and bb.height > 0:
                 ax_texts.append((snippet, bb))
-
-        if not ax_texts:
-            continue
+                global_items.append((owner, f"{owner}.text", snippet, bb))
 
         # 1) Annotation vs. legend occlusion.
         legend = ax.get_legend()
-        if legend is not None and legend.get_visible():
+        if legend is not None and legend.get_visible() and ax_texts:
             leg_bb = legend.get_window_extent(renderer=renderer)
             if leg_bb.width > 0 and leg_bb.height > 0:
                 for snippet, tbb in ax_texts:
@@ -298,6 +314,8 @@ def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
             if cbb.width <= 0 or cbb.height <= 0:
                 continue
             csnip = str(artist.get_text()).strip().replace("\n", " ")[:30]
+            if role in ("title", "xlabel", "ylabel"):
+                global_items.append((owner, f"{owner}.{role}", csnip, cbb))
             for snippet, tbb in ax_texts:
                 ow, oh, ratio = _bbox_overlap_metrics(tbb, cbb)
                 if ow > tol_px and oh > tol_px and ratio >= 0.12:
@@ -315,6 +333,20 @@ def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
                     collisions.append(
                         f"ax{idx} text overlap: {snip_a!r} vs {snip_b!r}"
                     )
+
+    # 4) Cross-axes & inset collisions (e.g., inset subplot title hitting parent canvas text).
+    min_px = max(3.0, tol_px)
+    for i in range(len(global_items)):
+        own_a, role_a, snip_a, bb_a = global_items[i]
+        for j in range(i + 1, len(global_items)):
+            own_b, role_b, snip_b, bb_b = global_items[j]
+            if own_a == own_b:
+                continue
+            ow, oh, ratio = _bbox_overlap_metrics(bb_a, bb_b)
+            if ow > min_px and oh > min_px and ratio >= 0.15:
+                collisions.append(
+                    f"cross-axes overlap: {role_a} {snip_a!r} vs {role_b} {snip_b!r}"
+                )
     return collisions
 
 
