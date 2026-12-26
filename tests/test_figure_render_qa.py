@@ -244,3 +244,131 @@ def test_legend_occlusion_and_axis_label_collision_detected(tmp_path: Path) -> N
     )
     res = run_visual_qa(tmp_path, cfg)
     assert any("annotation/legend/axis-label" in m.message for m in res.messages)
+
+
+def test_cross_axes_inset_title_collision_detected() -> None:
+    mpl = pytest.importorskip("matplotlib")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    # Bad layout: inset title lands directly on top of parent canvas text.
+    fig = plt.figure(figsize=(6.0, 4.0))
+    ax = fig.add_axes([0.05, 0.05, 0.90, 0.90])
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 10)
+    ax.axis("off")
+    ax.text(5.0, 5.2, "Parent Bullet: Model Ladder Summary", ha="center", va="center", fontsize=10)
+    inset = fig.add_axes([0.28, 0.20, 0.44, 0.30])
+    inset.bar([0, 1], [3.0, 4.5])
+    inset.set_title("Inset Title Colliding With Bullet", fontsize=10, pad=4)
+
+    bad = audit_matplotlib_figure(fig, figure_name="inset_bad.pdf", min_signal_ratio=None)
+    plt.close(fig)
+    assert bad.status == "warn"
+    assert any("cross-axes overlap" in msg for msg in bad.text_collisions), bad.text_collisions
+
+    # Clean layout: parent text sits cleanly above the inset title.
+    fig2 = plt.figure(figsize=(6.0, 4.0))
+    ax2 = fig2.add_axes([0.05, 0.05, 0.90, 0.90])
+    ax2.set_xlim(0, 10)
+    ax2.set_ylim(0, 10)
+    ax2.axis("off")
+    ax2.text(5.0, 8.6, "Parent Bullet: Cleanly Above Inset", ha="center", va="center", fontsize=10)
+    inset2 = fig2.add_axes([0.28, 0.14, 0.44, 0.36])
+    inset2.bar([0, 1], [3.0, 4.5])
+    inset2.set_title("Clean Inset Title", fontsize=9, pad=4)
+
+    ok = audit_matplotlib_figure(fig2, figure_name="inset_ok.pdf", min_signal_ratio=None)
+    plt.close(fig2)
+    assert ok.text_collisions == [], ok.text_collisions
+
+
+def test_anti_box_figure_style_helpers_render_clean(tmp_path: Path) -> None:
+    mpl = pytest.importorskip("matplotlib")
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    style_path = REPO_ROOT / "templates" / "figure_style.template.py"
+    spec = importlib.util.spec_from_file_location("mcm_figure_style_helpers_test", style_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.apply_mcm_style()
+
+    # 1) Stacked interval bars + diverging lollipop (no super-title, no icons, no pill boxes)
+    fig1, (ax1, ax2) = mod.figure_at_width("full", aspect=0.52, ncols=2)
+    mod.plot_stacked_interval_bars(
+        ax1,
+        labels=["FRA", "AUS", "CHN", "USA"],
+        primary=[14, 18, 32, 56],
+        secondary=[31, 39, 57, 97],
+        lo80=[38, 49, 76, 134],
+        hi80=[52, 65, 103, 173],
+        lo95=[32, 43, 66, 120],
+        hi95=[59, 72, 115, 190],
+        reference=[64, 53, 91, 126],
+        value_labels=["45 (14G)", "57 (18G)", "89 (32G)", "153 (56G)"],
+        highlight_indices={3},
+        xlabel="Projected Medals",
+        panel_title="(a) Forecast & Intervals",
+    )
+    mod.plot_diverging_lollipop(
+        ax2,
+        labels=["FRA", "GBR", "AUS", "USA"],
+        deltas=[-18.6, -3.3, 3.7, 26.9],
+        notes=["-18.6 (96%)", "-3.3 (61%)", "+3.7 (60%)", "+26.9 (94%)"],
+        highlight_threshold=3.5,
+        xlabel="Delta vs. 2024",
+        panel_title="(b) Largest Movers",
+    )
+    out1 = tmp_path / "exp3_clean.pdf"
+    mod.save_figure(fig1, out1, also_png=False, audit=True, min_signal_ratio=None)
+
+    # 2) Polar small multiples (open top accent bars, zero card boxes)
+    fig2 = plt.figure(figsize=(6.5, 4.2))
+    mod.plot_polar_small_multiples(
+        fig2,
+        panels=[
+            {"title": "USA", "subtitle": "HHI 0.150", "values": [27, 21, 9, 5, 4, 6], "color": mod.PALETTE["steel"]},
+            {"title": "AUS", "subtitle": "HHI 0.183", "values": [38, 8, 2, 11, 1, 5], "color": mod.PALETTE["gold"]},
+            {"title": "JPN", "subtitle": "HHI 0.115", "values": [9, 3, 10, 2, 22, 14], "color": mod.PALETTE["violet"]},
+        ],
+        categories=["Swim", "Track", "Gym", "Cycl", "Judo", "Wrest"],
+        rmax=40.0,
+        ncols=3,
+    )
+    out2 = tmp_path / "exp4_clean.pdf"
+    mod.save_figure(fig2, out2, also_png=False, audit=True, min_signal_ratio=None)
+
+    # 3) Narrative regime panel + open callout (zero interior legend, zero boxes)
+    fig3, ax3 = mod.figure_at_width("standard", aspect=0.58)
+    mod.plot_narrative_regime_panel(
+        ax3,
+        xs=[1988, 1992, 1996, 2000, 2004, 2008, 2012, 2016, 2020, 2024],
+        series=[([0, 1, 2, 4, 4, 14, 12, 12, 12, 10], "GBR", mod.PALETTE["sage"], "-")],
+        break_x=2008,
+        pre_post_series_idx=0,
+        post_note="Post mean: 12.0 (+8.5 res.)",
+        panel_title="(a) British Cycling Regime Shift",
+        xlabel="Year",
+        ylabel="Medals",
+    )
+    mod.add_open_callout(
+        ax3,
+        anchor_xy=(2008, 14),
+        text_xy=(1990, 13.5),
+        title="Regime Break",
+        body="Non-host surge",
+        accent=mod.PALETTE["terracotta"],
+        style="left_bar",
+        width=6.0,
+        rule_height=2.2,
+        line_gap=1.1,
+    )
+    out3 = tmp_path / "exp5_clean.pdf"
+    mod.save_figure(fig3, out3, also_png=False, audit=True, min_signal_ratio=None)
+
+    loaded = load_render_qa_receipts([tmp_path])
+    assert len(loaded) == 3
+    for receipt_path, data in loaded:
+        assert data["status"] == "pass", f"{receipt_path.name} failed render QA: {data}"
