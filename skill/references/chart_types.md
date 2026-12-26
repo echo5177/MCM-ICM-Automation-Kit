@@ -123,6 +123,12 @@ Never start from *"what looks impressive."* Start from **"what data property mus
 Every `data-plot` in a submission must look like it came from one coherent design system:
 
 - **One entity, one color across the entire paper:** Define a shared palette and entity-to-color mapping in `src/figure_style.py` (seeded by `templates/figure_style.template.py`) and import it in every plotting script. If "Hybrid Strategy" is navy in Figure 4, it must stay navy in Figures 9 and 14.
+- **No top super-title, no cartoon icons, no repetitive boxes:** Let LaTeX `\caption{...}` carry the figure title below the plot; keep only concise panel labels `(a) ...`, `(b) ...`. Use the built-in anti-box body helpers in `src/figure_style.py` directly:
+  - `plot_stacked_interval_bars` (zebra reading tracks + stacked components + 80%/95% PI whiskers + hollow diamond historical anchors);
+  - `plot_diverging_lollipop` (sorted diverging stems/dots + frameless high-contrast typographic shift labels);
+  - `plot_polar_small_multiples` (shared-scale Nightingale polar profiles with open top accent rules instead of boxed cards);
+  - `plot_narrative_regime_panel` & `label_line_ends` (zero-legend direct end labels + soft area fills + shaded regime ribbons + frameless stat rules);
+  - `add_open_callout` (open `top_rule` / `left_bar` / `underline` callouts + hairline leaders instead of closed rounded rectangles).
 - **Uniform widths & font hierarchy:** Export figures sized for US Letter text width (`17.1 cm` full width, `8.2 cm` half width) so fonts are never shrunk to illegibility when scaled in LaTeX (`title > axis label > tick label >= 8 pt final`).
 - **Banned distortions & range hygiene:** No dual $y$-axes with arbitrary scaling, no truncated $y$-axes on bar charts (bars encode length from zero), no 3D bars/pies, no `jet`/rainbow colormaps, no unlabeled axes or missing units. Conversely, do not let an oversized linear range crush the decision-critical signal into $<5\%$ of axis height (use inset zoom or log/broken axes), and render structural missingness / infeasible zones in neutral off-scale grey (`cmap.set_bad("#E5E7EB")`) outside the colorbar.
 

@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
+
+结合 44 篇近两届 O 奖视觉拆解与 2025 MCM C 题 5 组同数据原型人工评估，明确“到处画四面圆角方框、数据图上方加杂志大标题与卡通图标”是最重的 AI 生成痕迹，据此将审定后的高颜值图表主体与无框排版规则沉淀入 Kit（流程图保持开放，不强塞盒式模板）：
+
+- **跨子轴渲染碰撞门禁（`figure_render_qa.py`）**：在 `_check_text_collisions()` 补齐跨子轴 / `inset` 嵌入式子图与主画布/图级文字的全局包围盒碰撞检查，解决单轴内检漏掉跨轴标题压字的问题。
+- **高颜值去 AI 味图表主体库（`templates/figure_style.template.py`）**：新增 `add_zebra_stripes`、`add_open_callout`（`top_rule`/`left_bar`/`underline` 三种无框细色条开放标注，替代刻板圆角方框）、`label_line_ends`（零图例防撞末端直标）、`plot_stacked_interval_bars`、`plot_diverging_lollipop`、`plot_polar_small_multiples`（统一径向刻度 + 开放顶栏细线，无卡片外框）与 `plot_narrative_regime_panel`，默认零顶部大标题、零卡通图标、无边框图例。
+- **Skill 视觉规范升级（`figure_standards.md` & `chart_types.md`）**：固化反方框与数据图禁顶标/禁卡通图标铁律、开篇情境图“无字 AI 扁平插画 + 去方框矢量标注”工作流，并补齐 `tests/test_figure_render_qa.py` 跨子轴碰撞与全部新图表助手的渲染 QA 回归测试。
+
 ## 2026-12-24 · 基于 2025 MCM C 题端到端全流程实战演练的门禁、渲染质检与模板修复
 
 用上下文干净的子代理从零跑通 2025 MCM Problem C（官方 5 份 CSV + 25+1 页 LaTeX + Visual QA + 多角色评审 + 发布包），结合人工监督逐页审查 PDF 与执行轨迹，集中暴露并修复了 12 处实战盲区与误报：
