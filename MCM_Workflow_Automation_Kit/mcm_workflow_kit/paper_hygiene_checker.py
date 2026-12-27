@@ -29,6 +29,12 @@ from .paper_structure import TocEntry, toc_entries
 from .pdf_text import page_texts, pdf_landscape_pages
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 from .submission_checker import pages_before_ai_report, references_start
+from .summary_checker import (
+    check_summary_format_tex,
+    check_summary_traceability,
+    extract_substantive_numbers,
+    extract_summary_and_body_tex,
+)
 from .tex_source import read_tex_expanded
 
 
@@ -252,15 +258,13 @@ def check_title(title: str, config: WorkflowConfig) -> list[CheckMessage]:
 
 
 def check_summary_numbers(first_page: str) -> list[CheckMessage]:
-    keywords = re.search(r"Key\s*words?\s*[:：]", first_page, re.I)
-    body = first_page[: keywords.start()] if keywords else first_page
-    numbers = re.findall(r"\d+(?:\.\d+)?%?", body)
-    numbers = [n for n in numbers if not re.fullmatch(r"20\d\d|\d{7}", n)]
+    numbers = extract_substantive_numbers(first_page)
     if len(numbers) >= 3:
         return []
     return [CheckMessage(
-        "warn", f"The Summary Sheet carries {len(numbers)} number(s). O summaries carry a median of "
-                f"14 (only 4 of 147 have fewer than 3): state the headline results, not just the methods."),
+        "warn", f"The Summary Sheet carries {len(numbers)} number(s) (substantive results, excluding "
+                f"years, team IDs, and task/problem indices). Diagnostic reference only (not an official "
+                f"threshold): state the headline quantitative answers, not just the methods."),
     ]
 
 
@@ -411,6 +415,18 @@ def run_paper_hygiene_checks(project_root: str | Path, config: WorkflowConfig) -
         messages += check_machine_phrases(body_tex)
         messages += check_markdown_leaks(body_tex)
         messages += check_empty_sections(empty_sections_in_tex(tex))
+        summary_tex, main_body_tex = extract_summary_and_body_tex(body_tex)
+        if summary_tex.strip():
+            fmt_msgs, _ = check_summary_format_tex(summary_tex)
+            messages += fmt_msgs
+            kr_path = resolve_project_path(root, config.key_results_csv)
+            trace = check_summary_traceability(
+                summary_tex,
+                main_body_tex,
+                key_results_path=kr_path if kr_path.is_file() else None,
+                strict_body=False,
+            )
+            messages += trace.messages
     elif pages:
         # A Word-built paper (the 2026 ProbA entry was one): read what the judges read.
         prose = "\n".join(pages[:prose_end])
