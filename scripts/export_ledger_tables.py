@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Export `reports/param_ledger.csv` and `reports/model_ladder.csv` to LaTeX booktabs tables.
+"""Export `reports/param_ledger.csv`, `reports/model_ladder.csv`, and `reports/key_results.csv` to LaTeX.
 
     python scripts/export_ledger_tables.py --project-root .
 
-Eliminates hand-copying parameter values, units, and baseline comparisons between the Kit's
-ledgers and the paper. Edit the CSV ledgers (or let `scripts/run_all.py` write them), then
-include the generated `.tex` snippets in `paper/main.tex` with `\\input{../tables/...}`.
+Eliminates hand-copying parameter values, units, baseline comparisons, and headline numbers
+between the Kit's ledgers and the paper. Edit the CSV ledgers (or let `scripts/run_all.py`
+write them), then include the generated `.tex` snippets in `paper/main.tex` with
+`\\input{../tables/...}`.
 """
 
 from __future__ import annotations
@@ -20,6 +21,11 @@ for candidate in (REPO / "MCM_Workflow_Automation_Kit", Path.cwd() / "MCM_Workfl
         sys.path.insert(0, str(candidate))
 
 from mcm_workflow_kit.ai_use_checker import latex_escape  # noqa: E402
+from mcm_workflow_kit.claim_consistency import (  # noqa: E402
+    build_key_results_macros_tex,
+    build_key_results_table_tex,
+    read_key_results,
+)
 from mcm_workflow_kit.model_ladder_checker import Rung, read_ladder  # noqa: E402
 from mcm_workflow_kit.param_ledger import read_ledger  # noqa: E402
 
@@ -141,6 +147,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project-root", default=".")
     parser.add_argument("--param-csv", default="reports/param_ledger.csv")
     parser.add_argument("--ladder-csv", default="reports/model_ladder.csv")
+    parser.add_argument("--key-results-csv", default="reports/key_results.csv")
+    parser.add_argument("--longtable", action="store_true", help="Emit key_results_table.tex as a cross-page longtable.")
     parser.add_argument("--tables-dir", default="tables")
     args = parser.parse_args(argv)
 
@@ -166,6 +174,21 @@ def main(argv: list[str] | None = None) -> int:
             out.write_text(build_ladder_table_tex(rungs), encoding="utf-8")
             print(f"wrote {out} ({len(rungs)} rung row(s))")
             written += 1
+
+    key_results_path = root / args.key_results_csv
+    if key_results_path.is_file():
+        records, errs, _structured = read_key_results(key_results_path)
+        if not errs and records:
+            macros_out = tables_dir / "key_results_macros.tex"
+            macros_out.write_text(build_key_results_macros_tex(records), encoding="utf-8")
+            print(f"wrote {macros_out} ({len(records)} result macro(s))")
+            table_out = tables_dir / "key_results_table.tex"
+            table_out.write_text(
+                build_key_results_table_tex(records, longtable=args.longtable),
+                encoding="utf-8",
+            )
+            print(f"wrote {table_out} ({len(records)} result row(s))")
+            written += 2
 
     if written == 0:
         print("No non-template ledger rows found; nothing written.")

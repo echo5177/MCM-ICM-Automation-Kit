@@ -11,6 +11,7 @@ import traceback
 from typing import Callable, Sequence
 
 from .ai_use_checker import write_ai_use_report
+from .claim_consistency import write_claim_consistency_report
 from .config import KIT_ROOT, WorkflowConfig, load_config, resolve_project_path
 from .data_auditor import write_data_audit_outputs
 from .diagram_checker import write_diagram_qa_report
@@ -247,6 +248,7 @@ def run_workflow(
         ("data_auditor", lambda: write_data_audit_outputs(root, config)),
         ("param_ledger", lambda: write_param_ledger_report(root, config)),
         ("result_checker", lambda: write_result_check_report(root, config)),
+        ("claim_consistency_checker", lambda: write_claim_consistency_report(root, config)),
         ("experiment_audit", lambda: write_experiment_audit_report(root, config)),
         ("model_ladder", lambda: write_model_ladder_report(root, config)),
         ("diagram_checker", lambda: write_diagram_qa_report(root, config)),

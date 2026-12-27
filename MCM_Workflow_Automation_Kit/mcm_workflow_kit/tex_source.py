@@ -30,6 +30,10 @@ COMMAND_START_RE = re.compile(
     r"(?:\{\\([A-Za-z@]+)\}|\\([A-Za-z@]+))\s*"
     r"(?:\[\s*0\s*\])?\s*\{"
 )
+DEFRESVAL_RE = re.compile(r"\\defresval\s*\{([^{}]+)\}\s*\{([^{}]*)\}")
+RESVAL_RE = re.compile(r"\\resval\s*\{([^{}]+)\}")
+CLAIMVAL_START_RE = re.compile(r"\\claimval\s*\{[^{}]+\}\s*\{")
+CLAIMREF_RE = re.compile(r"\\claimref\s*\{[^{}]+\}")
 
 
 def _inside(path: Path, root: Path) -> bool:
@@ -117,8 +121,40 @@ def _expand_zero_arg_macros(text: str, macros: dict[str, str]) -> str:
     return text
 
 
+def _expand_result_macros(text: str) -> str:
+    """Strip ``\\defresval`` definitions, expand ``\\resval{ID}``, unwrap ``\\claimval{ID}{text}``, drop ``\\claimref``."""
+    values: dict[str, str] = {}
+
+    def _collect(match: re.Match[str]) -> str:
+        values[match.group(1).strip()] = match.group(2)
+        return ""
+
+    out = DEFRESVAL_RE.sub(_collect, text)
+    if values:
+        out = RESVAL_RE.sub(lambda m: values.get(m.group(1).strip(), m.group(0)), out)
+
+    # Unwrap \claimval{ID}{text} -> text (supporting nested braces)
+    pieces: list[str] = []
+    cursor = 0
+    while True:
+        match = CLAIMVAL_START_RE.search(out, cursor)
+        if match is None:
+            pieces.append(out[cursor:])
+            break
+        opening = match.end() - 1
+        closing = _matching_brace(out, opening)
+        if closing is None:
+            pieces.append(out[cursor:])
+            break
+        pieces.append(out[cursor:match.start()])
+        pieces.append(out[opening + 1:closing])
+        cursor = closing + 1
+    out = "".join(pieces)
+    return CLAIMREF_RE.sub("", out)
+
+
 def read_tex_expanded(path: str | Path, project_root: str | Path | None = None) -> str:
-    """Active source with local inputs and zero-argument macros expanded.
+    """Active source with local inputs, zero-argument macros, and result macros expanded.
 
     Returns an empty string when ``path`` does not exist. Command definitions are removed
     after their values are collected, so a number that only sits in a definition cannot
@@ -128,7 +164,8 @@ def read_tex_expanded(path: str | Path, project_root: str | Path | None = None) 
     root = Path(project_root).resolve() if project_root is not None else tex_path.parent
     source = _expand_inputs(tex_path, tex_path.parent, root, ())
     body, macros = _remove_definitions(source)
-    return _expand_zero_arg_macros(body, macros)
+    expanded = _expand_zero_arg_macros(body, macros)
+    return _expand_result_macros(expanded)
 
 
 def macro_values(path: str | Path, project_root: str | Path | None = None) -> dict[str, str]:

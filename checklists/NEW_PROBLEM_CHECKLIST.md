@@ -67,9 +67,11 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
       with `python MCM_Workflow_Automation_Kit/import_flowchart.py flowchart.pptx --out
       figures/concept/workflow.pdf`, register it with `"origin": "user"`, and place it as an
       ordinary portrait figure. Never a landscape page.
-- [ ] **Export ledger tables.** Run `python scripts/export_ledger_tables.py --project-root .`
-      to auto-generate US-Letter `booktabs` LaTeX tables from `param_ledger.csv` and
-      `model_ladder.csv` so prose and tables stay drift-free.
+- [ ] **Export ledger tables & single-source result macros.** Run `python scripts/export_ledger_tables.py --project-root .`
+      (add `--longtable` for cross-page result tables) to auto-generate US-Letter `booktabs` LaTeX tables
+      from `param_ledger.csv`, `model_ladder.csv`, and `key_results.csv`, plus `tables/key_results_macros.tex`
+      (`\resval{ID}` / `\claimval{ID}{text}`) so Summary, captions, body, conclusions, and Memo stay drift-free
+      under `claim_consistency_checker`.
 - [ ] Write the paper on `paper/main.tex` (already built on the official template). Fill the
       full allowance with substance: aim for ~20-25 counted pages. Keep physical page numbering
       continuous from Page 1 (do not reset after the ToC), and keep the AI Use Report

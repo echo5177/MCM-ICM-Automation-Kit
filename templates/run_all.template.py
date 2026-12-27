@@ -4,7 +4,9 @@
 `run_workflow.py --mode full` runs this first, then the deterministic gate.
 Replace the body with your real modeling pipeline. The contract the Kit expects:
 
-  * write reports/key_results.csv      (columns: metric,value  -- numbers the paper cites)
+  * write reports/key_results.csv      (structured columns: result_id,metric,value,entity,year,
+                                        scenario,unit,precision,source_entry,evidence,req_id)
+  * export tables/key_results_macros.tex + tables/key_results_table.tex (single source of truth)
   * write reports/figure_manifest.csv  (columns: figure_id,path,source_script,paper_location)
   * regenerate every figure in figures/generated/ and every table in tables/
   * write reports/model_ladder.csv     (columns: req_id,rung,model,metric,value,
@@ -29,12 +31,28 @@ def main() -> None:
     for d in (REPORTS, FIGS, TABLES):
         d.mkdir(parents=True, exist_ok=True)
 
-    # TODO: replace with real computed results.
+    # TODO: replace with real computed results (register every headline number with ID and provenance).
     key_results = [
-        {"metric": "example_metric", "value": 0.0},
+        {
+            "result_id": "RES_EXAMPLE_1",
+            "metric": "example_metric",
+            "value": "0.0",
+            "entity": "baseline_entity",
+            "year": "2027",
+            "scenario": "baseline",
+            "unit": "units",
+            "precision": "1",
+            "source_entry": "scripts/run_all.py::main",
+            "evidence": "tab:key_results",
+            "req_id": "R1",
+        },
+    ]
+    fieldnames = [
+        "result_id", "metric", "value", "entity", "year",
+        "scenario", "unit", "precision", "source_entry", "evidence", "req_id",
     ]
     with (REPORTS / "key_results.csv").open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=["metric", "value"])
+        writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(key_results)
 

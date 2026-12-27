@@ -979,6 +979,7 @@ def _all_nodes(status_map):
         "source_role_checker",
         "data_auditor",
         "result_checker",
+        "claim_consistency_checker",
         "experiment_audit",
         "diagram_checker",
         "diagram_quality_checker",
