@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-28 · 对照 6 篇 2025 A–F 原版 O 奖优化 LaTeX 版面与表格组件（Issue #9）
+
+逐页视觉调研 6 篇 2025 A–F 原版 O 奖 PDF（`2500836`、`2501687`、`2500759`、`2504188`、`2502355`、`2504223`），并在相同 2025 C 题内容上编译对比 3 套样张（基线版 / O 奖学术去框版 / 密集阴影框版），验证去框学术版在 0 溢出的同时显著提升关键指标与对照表检索速度，据此升级模板、表格导出器与 Skill 文档（详见 `reports/latex_layout_study.md`）：
+
+- **模板默认版式与按需组件（`templates/paper_main.template.tex`）**：默认启用 `microtype`、`titlesec`（`NavyAccent` 清晰层级）、`[titles]{tocloft}` + `\tocloftpagestyle{fancy}`（保第 2 页目录页眉）、`enumitem`、`booktabs`/`tabularx`/`multirow`/`longtable`/`threeparttable`/`siunitx` 与 `subcaption`；提供按需启用的三线伪代码（`algorithm`/`algpseudocode`）、反方框开放左色条重点标注（`keytakeaway`）、双子图、分组表头与跨页长表示例。
+- **台账表格导出器升级（`scripts/export_ledger_tables.py`）**：新增分组表头（`\multicolumn` + `\cmidrule`）、`threeparttable` 表注、数学负号（`$-12.6\%$`）、保留级加粗，以及行数 $\ge 18$ 自动切换跨页 `longtable`（含重复表头与续页提示，`>{\raggedright\arraybackslash}p{...}` 防宽列溢出）与普通表条件 `\resizebox`；已在新脚手架及 Issue #5 的 A、B 台账上实测 `pdflatex` 零报错编译。
+- **Skill 与回归测试同步**：更新 `skill/references/paper_standards.md` 第 2b 节并新增 `tests/test_latex_layout_components.py`（5 项回归测试）。
+
 ## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
 
 结合 44 篇近两届 O 奖视觉拆解与 2025 MCM C 题 5 组同数据原型人工评估，明确“到处画四面圆角方框、数据图上方加杂志大标题与卡通图标”是最重的 AI 生成痕迹，据此将审定后的高颜值图表主体与无框排版规则沉淀入 Kit（流程图保持开放，不强塞盒式模板）：

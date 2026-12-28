@@ -1,12 +1,20 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% MCM/ICM paper starter — built on the official COMAP MCM-ICM_Summary.tex.
-%% This skeleton already encodes the layout lessons the Kit enforces:
+%% MCM/ICM paper starter — built on the official COMAP MCM-ICM_Summary.tex
+%% and empirically calibrated on 6 original 2025 O-award PDFs (Tracks A-F)
+%% plus same-content 2025 C layout benchmarks (see reports/latex_layout_study.md).
+%%
+%% Default layout baked in:
 %%   * official 3-column Summary Sheet header (Problem / Summary Sheet / Team)
 %%   * title-first Summary (title, then a centered "Summary" heading, then body)
-%%   * hyperref with hidelinks (no colored link boxes)
-%%   * captions BELOW floats, small font, bold label, width-limited
+%%   * continuous physical page numbering from Page 1 + Team/Page header on pp. 2+
+%%   * microtype + titlesec (clean NavyAccent hierarchy) + compact enumitem
+%%   * booktabs + tabularx + multirow + threeparttable + longtable + siunitx
+%%   * subcaption (dual/multi-panel figures) + ruled algorithm/algpseudocode
+%%   * open left-bar `keytakeaway` callout (anti-box, breakable, optional)
+%%   * hyperref with hidelinks & empty PDF author metadata (anonymity safe)
+%%   * captions BELOW figures, small font, bold label, width-limited
 %%   * float parameters tuned so figures land on text pages, not sparse float pages
-%%   * an AI Use Report AFTER references (excluded from the 25-page count)
+%%   * AI Use Report AFTER references (excluded from the 25-page count)
 %% Replace the bracketed guidance with real content. Aim to FILL ~20-25 pages
 %% of solution with substance the problem rewards (never filler).
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -26,16 +34,56 @@
 \usepackage{newtxtext}
 \usepackage{amsmath,amsthm}   % load amsmath BEFORE newtxmath; do NOT load amssymb (\Bbbk clash)
 \usepackage{newtxmath}        % must come after amsmath
+\usepackage{microtype}        % protrusion & expansion: eliminates ragged lines and overfull hboxes
 \usepackage{graphicx}
 \usepackage{xcolor}
+\definecolor{NavyAccent}{HTML}{1B3A5C}
+\definecolor{SlateMuted}{HTML}{4A5568}
+
+% ---- Tables & numeric alignment (O-award clean academic defaults) ----
 \usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{threeparttable}
+\usepackage{siunitx}
+\sisetup{detect-all,group-separator={,},group-minimum-digits=4,table-number-alignment=center}
+
+% ---- Subfigures, lists, headers, ToC & section hierarchy ----
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.5em}
 \usepackage{fancyhdr}
 \setlength{\headheight}{15pt}
-\usepackage{caption}
+\usepackage[titles]{tocloft}
+\tocloftpagestyle{fancy}      % keeps Team Control Number header on Page 2 (ToC)
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{NavyAccent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt plus 2pt minus 2pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{8pt plus 2pt minus 1pt}{3pt plus 1pt}
+
+% ---- Optional modular components (use only where they clarify the argument) ----
+% 1) Ruled pseudocode (Matches 2025 O papers 2504188 p.11 & 2504223 p.8).
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+% 2) Open left-accent-bar takeaway callout (anti-box: zero 4-sided card clutter).
+\usepackage[most]{tcolorbox}
+\newtcolorbox{keytakeaway}[1][Key Finding]{
+  blanker,
+  breakable,
+  left=8pt, top=3pt, bottom=3pt, right=4pt,
+  before skip=6pt, after skip=6pt,
+  borderline west={2.2pt}{0pt}{NavyAccent},
+  title={\small\bfseries\color{NavyAccent}#1},
+  attach title to upper={:\ },
+}
+
 \usepackage[hidelinks,pdfauthor={},pdftitle={},pdfcreator={}]{hyperref}   % no link boxes or /Author metadata
 
-% Captions: below floats, small font, bold label, width-limited (not full text width).
-\captionsetup{font=small,labelfont=bf,width=0.86\textwidth}
+% Captions: below figures, small font, bold label, width-limited (not full text width).
+\captionsetup{font=small,labelfont=bf,width=0.88\textwidth}
 
 % Float parameters: force floats onto text pages and prevent near-empty float-only pages.
 \renewcommand{\topfraction}{0.92}
@@ -87,8 +135,6 @@ that follows. Close with one limitation.]
 % COMAP's 25-page limit; resetting the counter after the ToC hides 2 pages and caused
 % 3 of 26 O papers in 2026 to overrun to 26 pages). Every page after page 1 carries
 % both the team control number and its page number in the header.
-% Note: if you load tocloft to keep the ToC on one page, use \usepackage[titles]{tocloft}
-% and \tocloftpagestyle{fancy} so the Team Control Number header stays on Page 2.
 \clearpage
 \pagestyle{fancy}
 \rhead{Page \thepage\ }
@@ -129,6 +175,8 @@ Then the workflow figure below.]
 reasonable, where it is used. Do not assume away the hard part of the problem.]
 
 \section{Notation}
+% Exported parameter tables from scripts/export_ledger_tables.py can be included via:
+%   \input{../tables/param_ledger_table.tex}
 [Symbols with units. Define each symbol again where it first appears.]
 
 % One section per requirement, each complete in itself. A judge looking for the answer to
@@ -147,9 +195,91 @@ assumption (reports/param\_ledger.csv).]
 [Start from the simplest model that produces a number. Add a component only where the
 model ladder (reports/model\_ladder.csv) shows that it wins, and print that comparison.]
 
+% ---- Optional Component A: Ruled Algorithm (uncomment when a multi-step procedure needs clarity) ----
+% \begin{algorithm}[htbp]
+%   \caption{Algorithm Title}
+%   \label{alg:task1}
+%   \begin{algorithmic}[1]
+%     \Require Input data $\mathcal{D}$, tolerance $\varepsilon$
+%     \Ensure Optimal parameters $\hat{\theta}$ and 95\% interval $[L, U]$
+%     \State Initialize baseline Rung-0 estimate $\theta^{(0)}$
+%     \For{$k = 1$ to $K$}
+%       \State Update state and verify constraint residual $\le \varepsilon$
+%     \EndFor
+%     \State \Return $\hat{\theta},\, [L, U]$
+%   \end{algorithmic}
+% \end{algorithm}
+
 \subsection{Results}
 [The answer first, with its number and unit, traceable to key\_results.csv. Then the
 figure or table that carries it, then what it means for the decision.]
+
+% ---- Optional Component B: Open Left-Bar Takeaway (use sparingly, 1-2 per section max) ----
+% \begin{keytakeaway}[Key Finding]
+%   Headline result with exact number, unit, and percentage gain over the Rung-0 baseline.
+% \end{keytakeaway}
+
+% ---- Optional Component C: Dual-Panel Subfigure (reference panels as Fig.~\ref{fig:t1a}, \ref{fig:t1b}) ----
+% \begin{figure}[htbp]
+%   \centering
+%   \begin{subfigure}[t]{0.48\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{panel_a}
+%     \caption{Primary response curve.}
+%     \label{fig:t1a}
+%   \end{subfigure}\hfill
+%   \begin{subfigure}[t]{0.48\textwidth}
+%     \centering
+%     \includegraphics[width=\linewidth]{panel_b}
+%     \caption{Validation residuals.}
+%     \label{fig:t1b}
+%   \end{subfigure}
+%   \caption{Two-panel summary for Task 1.}
+%   \label{fig:task1_panels}
+% \end{figure}
+
+% ---- Optional Component D: Grouped-Header & Decimal-Aligned Table (or use export_ledger_tables.py) ----
+% \begin{table}[htbp]
+%   \centering\small\setlength{\tabcolsep}{5pt}
+%   \begin{threeparttable}
+%   \begin{tabular}{@{}c l S[table-format=1.2] S[table-format=1.2] r c@{}}
+%     \toprule
+%      & & \multicolumn{2}{c}{Validation Error} & & \\
+%     \cmidrule(lr){3-4}
+%     Rung & Model & {RMSE} & {MAE} & {vs.\ Base} & Kept \\
+%     \midrule
+%     0 & Naive Baseline & 6.84 & 4.21 & {--} & No \\
+%     \textbf{1} & \textbf{Kept Model} & \textbf{4.11} & \textbf{2.53} & \textbf{$-39.9\%$} & \textbf{Yes} \\
+%     \bottomrule
+%   \end{tabular}
+%   \begin{tablenotes}\footnotesize
+%     \item \textit{Note:} Lower RMSE/MAE is better; evaluated on chronological holdout folds.
+%   \end{tablenotes}
+%   \end{threeparttable}
+%   \caption{Model ladder comparison for Task 1.}
+%   \label{tab:task1_ladder}
+% \end{table}
+
+% ---- Optional Component E: Cross-Page Longtable (for >18 rows; or pass --longtable to export_ledger_tables.py) ----
+% {\small\setlength{\tabcolsep}{4pt}
+% \begin{longtable}{@{}l l S[table-format=3.1] c@{}}
+%   \caption{Multi-page results ledger.}\label{tab:long_results}\\
+%   \toprule
+%   ID & Entity & {Estimate} & {95\% PI} \\
+%   \midrule
+%   \endfirsthead
+%   \multicolumn{4}{@{}l}{\footnotesize\itshape Table~\thetable\ (continued): Multi-page results ledger.} \\
+%   \toprule
+%   ID & Entity & {Estimate} & {95\% PI} \\
+%   \midrule
+%   \endhead
+%   \midrule
+%   \multicolumn{4}{r@{}}{\footnotesize\itshape Continued on next page} \\
+%   \endfoot
+%   \bottomrule
+%   \endlastfoot
+%   A1 & Example & 12.4 & [10.1, 14.8] \\
+% \end{longtable}}
 
 \subsection{Check}
 [Against the baseline, against held-out data, or against a relation you know.]
