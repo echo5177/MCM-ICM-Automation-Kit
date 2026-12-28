@@ -41,6 +41,11 @@ from pathlib import Path
 import re
 from typing import Any
 
+from .claim_consistency import (
+    _expand_inputs_preserving_claims,
+    _extract_defresvals,
+    extract_tex_claims,
+)
 from .config import WorkflowConfig, resolve_project_path
 from .paper_structure import BACK_MATTER_RE, TocEntry, is_front_matter, toc_entries
 from .pdf_text import page_texts
@@ -81,6 +86,7 @@ class Requirement:
     section: str
     evidence: tuple[str, ...]
     status: str
+    result_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -123,6 +129,7 @@ def read_requirements(path: Path) -> tuple[list[Requirement], list[str]]:
             section=row.get("section", ""),
             evidence=tuple(part.strip() for part in re.split(r"[;,]", row.get("evidence", "")) if part.strip()),
             status=row.get("status", "").lower(),
+            result_ids=tuple(part.strip() for part in re.split(r"[;,]", row.get("result_ids", "")) if part.strip()),
         ))
     return rows, missing
 
@@ -180,11 +187,17 @@ def section_body(target: Section, sections: list[Section]) -> str:
     return body
 
 
+def _is_calendar_year(num_str: str) -> bool:
+    return num_str.isdigit() and len(num_str) == 4 and 1900 <= int(num_str) <= 2100
+
+
 def answer_numbers(answer: str) -> list[str]:
-    """Numbers in an answer worth looking for elsewhere: decimals and multi-digit values first."""
+    """Numbers in an answer worth looking for elsewhere: decimals and multi-digit non-year values first."""
     found = [n.replace(",", "") for n in NUMBER_RE.findall(answer)]
-    strong = [n for n in found if "." in n or len(n) >= 2]
-    return strong or found
+    non_year = [n for n in found if not _is_calendar_year(n)]
+    pool = non_year or found
+    strong = [n for n in pool if "." in n or len(n) >= 2]
+    return strong or pool
 
 
 def number_on_page(number: str, page: str) -> bool:
@@ -242,6 +255,10 @@ def run_requirement_checks(project_root: str | Path, config: WorkflowConfig) -> 
     pdf_path = resolve_project_path(root, config.paper_pdf)
     entries = toc_entries(pdf_path) if pdf_path.is_file() else []
     tex = read_tex_expanded(tex_path, root) if tex_path.is_file() else ""
+    tex_raw_claims = _expand_inputs_preserving_claims(tex_path, root) if tex_path.is_file() else ""
+    claim_sites = extract_tex_claims(tex_raw_claims, _extract_defresvals(tex_raw_claims)) if tex_raw_claims else []
+    cited_ids_all = {s.result_id for s in claim_sites}
+    cited_ids_summary = {s.result_id for s in claim_sites if s.is_summary}
     sections = with_pages(tex_sections(tex), entries) if tex else toc_sections(entries)
     labels = set(LABEL_RE.findall(tex))
     pages = page_texts(pdf_path) if pdf_path.is_file() else []
@@ -315,8 +332,25 @@ def run_requirement_checks(project_root: str | Path, config: WorkflowConfig) -> 
                 messages.append(CheckMessage(
                     "warn", f"{rid}: no figure or table is listed as evidence."))
 
+            if row.result_ids and tex_raw_claims:
+                missing_ids = [cid for cid in row.result_ids if cid not in cited_ids_all]
+                if missing_ids:
+                    messages.append(_stage(
+                        config,
+                        f"{rid}: bound result_id(s) not cited in paper: {', '.join(missing_ids)}. "
+                        f"A same-valued number from another subquestion cannot substitute for missing evidence.",
+                    ))
+                if row.kind != "deliverable" and cited_ids_summary:
+                    missing_in_summary = [cid for cid in row.result_ids if cid not in cited_ids_summary]
+                    if missing_in_summary:
+                        in_summary = False
+                        messages.append(CheckMessage(
+                            "warn",
+                            f"{rid}: bound result_id(s) missing from Summary Sheet: {', '.join(missing_in_summary)}.",
+                        ))
+
             numbers = answer_numbers(row.answer)
-            if summary and numbers and row.kind != "deliverable":
+            if in_summary is None and summary and numbers and row.kind != "deliverable":
                 in_summary = any(number_on_page(n, summary) for n in numbers)
                 if not in_summary:
                     messages.append(CheckMessage(

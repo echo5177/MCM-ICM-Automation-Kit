@@ -49,6 +49,7 @@ When asked to run an MCM/ICM project end-to-end, follow this order unless the us
 8. **Deterministic workflow checks.** Keep `"release_stage": "draft"` in `workflow_config.json` while iterating: `judge_review_gate` binds to the PDF's SHA-256 and every rebuild voids it, so draft mode warns without blocking while keeping every deterministic check active (`run_workflow.py --only ...` for targeted iteration).
 9. **Multi-role judge-style review.** Apply `references/judge_rubric.md` through three passes before scoring all 6 exact keys (`format_presentation`, `problem_fit`, `modeling_quality`, `data_evidence`, `results_interpretation`, `originality_insight`) in `reports/workflow/judge_review.md`:
    - **Verifier pass** (`nodes/paper_reviewer/prompt_verifier.md`): re-derive headline numbers, check table identities, apply `references/modeling_methods.md`;
+   - **Clean-context claim audit pass** (`nodes/paper_reviewer/prompt_claim_audit.md`): spawn a fresh, clean-context subagent (with zero prior chat history) after model recomputation, after page cuts, and before final freeze to audit untagged prose, captions, tables, Conclusions, and Memo against `reports/key_results.csv`;
    - **Construct-validity pass** (`nodes/paper_reviewer/prompt_construct_validity.md`): apply `references/model_semantic_audit.md` to every index, weight, proxy, sign, and threshold;
    - **Alignment review** (`references/judge_rubric.md`): write a reference-solution hypothesis per task *before* reading the paper, then grade hit/partial/missing against the draft.
 10. **Iterate with trajectory tracking.** Revise until deterministic checks pass and all 6 judge scores meet the minimum (`>= 4`). Whenever review surfaces a missing analysis (sensitivity, out-of-sample validation, ablation), **generate and fold it into the paper — never merely flag it**. Track round-by-round scores via `review_trajectory`.
@@ -73,7 +74,8 @@ Four small tables carry what a judge cannot see in code and what a human must de
 
 | File | Who writes it | What the gate does with it |
 | --- | --- | --- |
-| `reports/requirements.csv` | human writes `turns_on` and `expected` first; answers fill in as models finish | every requirement answered, located, on the Summary Sheet; detects orphan sections (`requirement_checker`) |
+| `reports/requirements.csv` | human writes `turns_on` and `expected` first; answers and `result_ids` fill in as models finish | every requirement answered, located, bound to its own `result_ids`, on the Summary Sheet; detects orphan sections (`requirement_checker`) |
+| `reports/key_results.csv` | modeling pipeline (`result_id`, `entity`, `year`, `scenario`, `unit`, `precision`, `source_entry`, `evidence`, `req_id`) | single-source LaTeX macros/tables (`export_ledger_tables.py`) and cross-section claim consistency across Summary, figures, tables, conclusions, and Memo (`claim_consistency_checker`) |
 | `reports/model_ladder.csv` | modeling pipeline | naive Rung-0 baseline per requirement; kept model must beat simpler rungs (`model_ladder`) |
 | `reports/param_ledger.csv` | whoever puts a number into code | unit, L0–L3 origin, and valid source for every constant (`param_ledger`) |
 | `reports/ai_use_log.csv` | whoever uses an AI tool, this agent included | printed Report on Use of AI names every logged tool (`ai_use_checker`) |

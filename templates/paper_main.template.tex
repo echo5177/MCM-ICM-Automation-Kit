@@ -29,10 +29,17 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{longtable}
 \usepackage{fancyhdr}
 \setlength{\headheight}{15pt}
 \usepackage{caption}
 \usepackage[hidelinks,pdfauthor={},pdftitle={},pdfcreator={}]{hyperref}   % no link boxes or /Author metadata
+
+% Single-source headline numbers from reports/key_results.csv (via scripts/export_ledger_tables.py).
+\providecommand{\claimval}[2]{#2}
+\providecommand{\claimref}[1]{}
+\providecommand{\resval}[1]{\textbf{[MISSING:#1]}}
+\IfFileExists{../tables/key_results_macros.tex}{\input{../tables/key_results_macros.tex}}{}
 
 % Captions: below floats, small font, bold label, width-limited (not full text width).
 \captionsetup{font=small,labelfont=bf,width=0.86\textwidth}
