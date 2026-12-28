@@ -62,11 +62,27 @@ def _stage(config: WorkflowConfig, message: str) -> CheckMessage:
     return CheckMessage("fail" if config.is_final else "warn", message)
 
 
+def _clean_csv_row(row: dict[Any, Any], line_no: int) -> dict[str, str]:
+    cleaned: dict[str, str] = {}
+    has_overflow = None in row
+    for k, v in row.items():
+        if k is None:
+            continue
+        if isinstance(v, list):
+            has_overflow = True
+            cleaned[k.strip()] = ", ".join(str(item).strip() for item in v if item is not None)
+        else:
+            cleaned[k.strip()] = (v or "").strip()
+    if has_overflow:
+        cleaned["_csv_overflow_line"] = str(line_no)
+    return cleaned
+
+
 def read_ledger(path: Path) -> tuple[list[dict[str, str]], list[str]]:
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         columns = [name.strip() for name in (reader.fieldnames or [])]
-        rows = [{(k or "").strip(): (v or "").strip() for k, v in row.items()} for row in reader]
+        rows = [_clean_csv_row(row, idx) for idx, row in enumerate(reader, start=2)]
     missing = [name for name in REQUIRED_COLUMNS if name not in columns]
     rows = [row for row in rows if row.get("symbol") and not row["symbol"].startswith(("[", "#"))]
     return rows, missing
@@ -106,6 +122,13 @@ def run_param_ledger_checks(project_root: str | Path, config: WorkflowConfig) ->
     if missing:
         return ParamLedgerResult([CheckMessage(
             "fail", f"{config.param_ledger_file} lacks column(s): {', '.join(missing)}.")])
+    overflow_lines = [row["_csv_overflow_line"] for row in rows if "_csv_overflow_line" in row]
+    if overflow_lines:
+        return ParamLedgerResult([CheckMessage(
+            "fail",
+            f"{config.param_ledger_file} has unquoted commas / extra columns on line(s) "
+            f"{', '.join(overflow_lines)}; wrap comma-containing fields (e.g. LaTeX subscripts) in double quotes.",
+        )])
     if not rows:
         return ParamLedgerResult([_stage(
             config, f"{config.param_ledger_file} has no parameter yet (only the template row).")])

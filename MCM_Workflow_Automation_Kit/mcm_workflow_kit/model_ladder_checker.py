@@ -76,12 +76,17 @@ class ModelLadderResult:
 
 def read_ladder(path: Path) -> tuple[list[Rung], list[str], list[str]]:
     """Rungs, missing columns, and rows that could not be read."""
+    rungs, bad = [], []
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         columns = [name.strip() for name in (reader.fieldnames or [])]
-        raw = [{(k or "").strip(): (v or "").strip() for k, v in row.items()} for row in reader]
+        raw = []
+        for idx, row in enumerate(reader, start=2):
+            if None in row or any(isinstance(v, list) for v in row.values()):
+                bad.append(f"line {idx}: unquoted comma / extra columns (quote fields containing commas)")
+                continue
+            raw.append({(k or "").strip(): (v or "").strip() for k, v in row.items()})
     missing = [name for name in REQUIRED_COLUMNS if name not in columns]
-    rungs, bad = [], []
     if missing:
         return rungs, missing, bad
     for line, row in enumerate(raw, start=2):

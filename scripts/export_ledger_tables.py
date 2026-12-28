@@ -55,6 +55,7 @@ def build_param_table_tex(
         r"  \centering",
         r"  \small",
         r"  \setlength{\tabcolsep}{4pt}",
+        r"  \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%",
         r"  \begin{tabular}{@{}l p{4.0cm} r l l l@{}}",
         r"    \toprule",
         r"    Symbol & Meaning & Value & Unit & Origin & Source \\",
@@ -75,7 +76,8 @@ def build_param_table_tex(
         )
     lines.extend([
         r"    \bottomrule",
-        r"  \end{tabular}",
+        r"  \end{tabular}%",
+        r"  }",
         rf"  \caption{{{latex_escape(caption)}}}",
         rf"  \label{{{label}}}",
         r"\end{table}",
@@ -95,6 +97,7 @@ def build_ladder_table_tex(
         r"  \centering",
         r"  \small",
         r"  \setlength{\tabcolsep}{4pt}",
+        r"  \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{%",
         r"  \begin{tabular}{@{}l r p{4.4cm} l r r c@{}}",
         r"    \toprule",
         r"    Req. & Rung & Model & Metric & Value & vs. Base & Kept \\",
@@ -128,7 +131,8 @@ def build_ladder_table_tex(
             )
     lines.extend([
         r"    \bottomrule",
-        r"  \end{tabular}",
+        r"  \end{tabular}%",
+        r"  }",
         rf"  \caption{{{latex_escape(caption)}}}",
         rf"  \label{{{label}}}",
         r"\end{table}",

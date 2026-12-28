@@ -338,6 +338,7 @@ def check_figure_density(
     tex_text: str,
     pages: int,
     config: WorkflowConfig,
+    counted_pages: int | None = None,
 ) -> list[CheckMessage]:
     """Warn when the paper has fewer figures than nine in ten O papers.
 
@@ -346,7 +347,7 @@ def check_figure_density(
     0.60 came from six papers counted by embedded images, which runs higher (subfigures,
     logos); by numbered figures 59 of the 113 fall under it.
     """
-    counted = pages - config.ai_report_pages
+    counted = counted_pages if counted_pages is not None else (pages - config.ai_report_pages)
     if counted <= 0:
         return []
     figures = len(re.findall(r"\\begin\{figure", tex_text))
@@ -399,6 +400,7 @@ def run_mcm_format_checks(
 
     messages: list[CheckMessage] = []
     pages: int | None = None
+    counted_pages: int | None = None
     tex_text: str | None = None
 
     messages.extend(check_gate_config(config))
@@ -423,6 +425,7 @@ def run_mcm_format_checks(
             messages.append(CheckMessage("warn", "Could not parse pdfinfo page count."))
         else:
             counted = effective_counted_pages(pdf_path, pages, config)   # AI Use Report does not count
+            counted_pages = counted
             if counted > limit:
                 messages.append(
                     CheckMessage(
@@ -454,7 +457,7 @@ def run_mcm_format_checks(
         messages.extend(check_first_model_page(pdf_path, config))
 
     if tex_text is not None and pages is not None:
-        messages.extend(check_figure_density(tex_text, pages, config))
+        messages.extend(check_figure_density(tex_text, pages, config, counted_pages=counted_pages))
 
     if not messages:
         messages.append(CheckMessage("pass", "MCM format checks passed."))

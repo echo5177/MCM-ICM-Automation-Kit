@@ -50,12 +50,13 @@ from .tex_source import read_tex_expanded
 
 REQUIRED_COLUMNS = ("req_id", "requirement", "kind", "turns_on", "expected", "answer",
                     "section", "evidence", "status")
-KINDS = {"model", "analysis", "deliverable"}
+KINDS = {"model", "analysis", "deliverable", "memo", "letter"}
 STATUSES = {"answered", "partial", "open"}
 TEMPLATE_VALUE_RE = re.compile(r"^\s*(?:\[.*\]|<.*>|TODO\b.*|TBD\b.*)?\s*$", re.I | re.S)
 NUMBER_RE = re.compile(r"(?<![A-Za-z\d.])\d+(?:,\d{3})*(?:\.\d+)?")
 HEADING_RE = re.compile(
     r"\\(?P<level>(?:sub){0,2})section(?P<star>\*?)\s*\{(?P<title>[^{}]*(?:\{[^{}]*\}[^{}]*)*)\}"
+    r"|\\addcontentsline\s*\{toc\}\s*\{section\}\s*\{(?P<toc_title>[^{}]*(?:\{[^{}]*\}[^{}]*)*)\}"
 )
 LABEL_RE = re.compile(r"\\label\s*\{([^{}]+)\}")
 DISPLAY_MATH_RE = re.compile(r"\\begin\{(?:equation|align|gather|multline)\*?\}|\\\[|\$\$")
@@ -107,7 +108,17 @@ def read_requirements(path: Path) -> tuple[list[Requirement], list[str]]:
     with path.open(newline="", encoding="utf-8-sig") as handle:
         reader = csv.DictReader(handle)
         columns = [name.strip() for name in (reader.fieldnames or [])]
-        raw = [{(key or "").strip(): (value or "").strip() for key, value in row.items()} for row in reader]
+        raw = []
+        for row in reader:
+            cleaned: dict[str, str] = {}
+            for key, value in row.items():
+                if key is None:
+                    continue
+                if isinstance(value, list):
+                    cleaned[key.strip()] = ", ".join(str(v).strip() for v in value if v is not None)
+                else:
+                    cleaned[key.strip()] = (value or "").strip()
+            raw.append(cleaned)
     missing = [name for name in REQUIRED_COLUMNS if name not in columns]
     rows = []
     for row in raw:
@@ -136,16 +147,23 @@ def tex_sections(tex: str) -> list[Section]:
     counters = [0, 0, 0]
     sections = []
     for index, match in enumerate(headings):
-        level = len(match.group("level")) // 3
         body_end = headings[index + 1].start() if index + 1 < len(headings) else limit
-        if match.group("star"):
+        toc_title = match.group("toc_title")
+        if toc_title is not None:
+            level = 0
             number = ""
+            title = toc_title.strip()
         else:
-            counters[level] += 1
-            for deeper in range(level + 1, 3):
-                counters[deeper] = 0
-            number = ".".join(str(c) for c in counters[: level + 1])
-        sections.append(Section(number, match.group("title").strip(), level, tex[match.end():body_end]))
+            level = len(match.group("level")) // 3
+            title = match.group("title").strip()
+            if match.group("star"):
+                number = ""
+            else:
+                counters[level] += 1
+                for deeper in range(level + 1, 3):
+                    counters[deeper] = 0
+                number = ".".join(str(c) for c in counters[: level + 1])
+        sections.append(Section(number, title, level, tex[match.end():body_end]))
     return sections
 
 

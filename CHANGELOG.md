@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-12-27 · 2026 A/B 跨题型端到端压测与 11 项门禁/渲染/导出缺陷修复（Issue #5）
+
+在锁定提交 `96216f3` 上从零脚手架隔离跑通 **2026 MCM Problem A**（CC-BY-4.0 开源电池与功耗数据集 + 电-热-老化连续时间 ODE + 22+1 页英文 PDF + 发布包）与 **2026 MCM Problem B**（10 发射场纬度运力 + 电梯/火箭/组合约束回代 + 故障/供水/排放 + 一页 MCM Agency 建议信 + 22+1 页英文 PDF + 发布包），不调低任何门禁门槛，集中修复干跑暴露的 11 处缺陷并补齐回归用例（详见 `reports/rehearsal_2026_track_a_b.md` 与 `tests/test_track_ab_regressions.py`）：
+
+- **四张 CSV 台账防未引号逗号崩溃**：`ai_use_checker.py`、`param_ledger.py`、`model_ladder_checker.py` 与 `requirement_checker.py` 统一拦截 `csv.DictReader` 的 `None` 键列表溢出（如 LaTeX 下标 `m_{\mathrm{pay},i}`），改为报出明确行号的 `fail` 提示，消除 `AttributeError: 'list' object has no attribute 'strip'`。
+- **非表格文件、跨页目录与 DOI 误报修复**：`data_auditor.py` 跳过 `raw_data_files` 中的 `.pdf`/`.zip` 等非表格文件并提示改走 `data_source_manifest.csv`；`submission_checker.py` 与 `mcm_format_checker.py` 修复多页目录溢出到第 4 页导致有效页数误判和图密度页数口径不一致的问题，并在 7 位控制号检查中排除 URL/DOI（如 `10.5281/zenodo.6405084`）；`source_role_checker.py` 放行显式声明 `role=parameter_source` 的同行评审 PDF 参数文献（仍拦截 Markdown 卡片冒充数据集）。
+- **渲染质检、流程图清单与一页信/宽表适配**：`figure_render_qa.py` 在信号量程检查中纳入散点图 `PathCollection` y 坐标消除误报，并新增跨子轴相邻子图标题间距 `< 2px` 碰撞检测消除漏报；`diagram_checker.py` 允许 `figure_manifest.csv` 登记同主名矢量 `.pdf`；`requirement_checker.py` 支持 `kind=memo/letter` 及 `\addcontentsline{toc}{section}{...}` 无编号一页信；`scripts/export_ledger_tables.py` 为导出的 `booktabs` 表增加条件 `\resizebox` 防止 US-Letter 宽表 `Overfull \hbox`；`orchestrator.py` 的 `--only` 报错附带合法节点全表。
+
 ## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
 
 结合 44 篇近两届 O 奖视觉拆解与 2025 MCM C 题 5 组同数据原型人工评估，明确“到处画四面圆角方框、数据图上方加杂志大标题与卡通图标”是最重的 AI 生成痕迹，据此将审定后的高颜值图表主体与无框排版规则沉淀入 Kit（流程图保持开放，不强塞盒式模板）：
