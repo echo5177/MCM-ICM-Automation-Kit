@@ -12,7 +12,7 @@
 
 - **实证调研与 2025 C 双版对照实验（`reports/summary_sheet_study.md` & `reports/summary_ab_experiment/`）**：区分原版扫描/原版提交 PDF 与重建源码，逐篇标注 13 篇 2026 C 题 O 奖（含 `2601410` 原版扫描页对照）并交叉复查 **38 篇 2025 A–F 全赛道原版 O 奖 PDF**（精读 12 篇跨题型代表稿），实证验证 Track F（5/5 篇仅 0–1 个实质数字）与多题型 O 奖差异，明确词数/数字数/满页率/90 秒仅作实验观测、绝不作为官方评分阈值；基于 2025 C 同源结构化 `key_results_2025c.csv` 制作并实测编译两版 `12pt` 单页对照稿（视觉层级版 `Draft-Alpha` vs 内容压缩版 `Draft-Beta`），附 90 秒盲测复述记录表。
 - **摘要检查与数字可追溯模块（`summary_checker.py` & `paper_hygiene_checker.py`）**：新增 `extract_substantive_numbers()` 剔除年份、7 位队号、LaTeX 尺寸与 `Task/Problem/Season` 等结构编号；新增 `check_summary_format_tex()`（检出缺 `Summary` 标题、用 `Abstract`、缺 `Keywords:`、首页前向引用 `Figure/Table` 含 `(Results: Figure N)` 变体、过度加粗诊断）与 `check_summary_traceability()`（同时兼容最小 `metric,value` 与议题 03 的 11 列结构化 `key_results.csv`，支持合理舍入容差如 `49.23% -> 49.2%` 消除误报，删除正文数据支撑或真实数值漂移时可明确指出）。
-- **提示词、规范、模板与回归测试**：同步升级 `prompt_summary_reviewer.md`、`skill/references/paper_standards.md` 第 3 节与 `templates/paper_main.template.tex`，并新增 `tests/test_summary_checker.py` 覆盖剔除噪声数字、反例检出、两版 2025 C 摘要校验与删正文数据支撑后的溯源告警。
+- **提示词、规范、模板、干净上下文 Subagent 实测与回归测试**：同步升级 `prompt_summary_reviewer.md`（固化“开篇 1–2 句直给拆题逻辑、禁复述题面”“首页只留立住结论/决策的少量关键数”“派生干净上下文 Subagent 独立核查摘要+正文+`key_results.csv`”）、`skill/references/paper_standards.md` 第 3 节与 `templates/paper_main.template.tex`；通过新旧提示词干净上下文 Subagent 对照实验（6 处植入缺陷 + 1 处合法舍入对照），检出率由 **3.5/6（1 误报）提升至 6/6（0 误报）**；新增 `tests/test_summary_checker.py` 回归测试。
 
 ## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
 

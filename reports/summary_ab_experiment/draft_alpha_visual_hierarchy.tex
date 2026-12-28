@@ -22,20 +22,20 @@
 \end{tabular}}
 
 \begin{center}
-    {\Large\bfseries Forecasting 2028 Olympic Medals and Coaching ROI: A Hierarchical Hurdle and Causal Framework}\\[1.5ex]
+    {\Large\bfseries Decoupling Capacity, Breakthroughs, and Coaching Shocks in 2028 Olympic Forecasts}\\[1.5ex]
     \textbf{Summary}
 \end{center}
 
-National Olympic Committees (NOCs) must allocate scarce funding across sports despite censored zero-medal outcomes, host-nation surges, and volatile event slates. Using historical Olympic panel data (1896--2024), we build an integrated forecasting and causal evaluation framework to project 2028 Los Angeles medal tables, identify breakthrough nations, and quantify coaching investment returns.
+Olympic medal outcomes blend three distinct mechanisms: baseline country-sport capacity, zero-inflated first-time breakthroughs, and external shocks from hosting or elite coaching. We separate these mechanisms in a unified forecasting and causal framework so National Olympic Committees (NOCs) can isolate true investment returns from structural noise.
 
-\textbf{Task 1 (2028 Medal Forecast):} Medal tallies depend on lagged athlete pipelines, event-program shifts, and host advantages. Using a hierarchical Negative Binomial model with time-decay weights, we forecast \textbf{42.34} gold medals for the USA (95\% PI: \textbf{[116.2, 134.8]} total medals), \textbf{38.62} golds for China, and \textbf{18.50} golds for Great Britain, outperforming a naive 2024 carry-forward baseline on out-of-sample RMSE.
+\textbf{Task 1 (2028 Forecast):} Using a time-decayed hierarchical Negative Binomial model to handle event-slate shifts, we project the USA to lead 2028 with \textbf{42.34} golds (95\% PI: \textbf{[116.2, 134.8]} total medals), ahead of China and Great Britain, while cutting out-of-sample RMSE below a naive 2024 carry-forward baseline.
 
-\textbf{Task 2 (First-Time Medalists \& Host Effect):} Breaking zero requires separating participation thresholds from medal depth. A two-stage Hurdle-Logit model estimates a \textbf{34.6\%} breakthrough probability among top-tier non-medalist NOCs in 2028, while counterfactual decomposition shows hosting lifts total medals by \textbf{+14.2\%} relative to non-host baselines.
+\textbf{Task 2 (Breakthroughs \& Host Surge):} Separating participation from medal depth via a two-stage Hurdle-Logit model yields a \textbf{34.6\%} first-medal probability for top non-medalist NOCs, while counterfactual decomposition isolates a \textbf{+14.2\%} host-nation lift over non-host baselines.
 
-\textbf{Task 3 (``Great Coach'' Causal Effect):} Raw post-hire gains conflate coaching skill with pre-existing athlete talent. Applying staggered Difference-in-Differences (DiD) across historical coach transfers isolates a statistically significant \textbf{+2.15} medals per Olympiad ($p=\mathbf{0.008}$) in targeted disciplines, concentrated in technical and judged sports.
+\textbf{Task 3 (``Great Coach'' Effect):} To avoid confusing coaching skill with pre-existing athlete talent, staggered Difference-in-Differences (DiD) across historical transfers isolates a causal gain of \textbf{+2.15} medals per Olympiad ($p < 0.01$), concentrated in technical and judged sports.
 
-\textbf{Task 4 (Actionable NOC Strategy \& Boundary):} We recommend targeting elite foreign-coach hiring to disciplines where baseline athlete qualification exceeds the top-16 threshold and event counts expand in 2028 (detailed in the Executive Memorandum). Sensitivity analysis confirms that a $\pm\mathbf{15\%}$ funding perturbation shifts projected medal counts by at most $\pm\mathbf{1.8}$ medals; however, forecasts remain bounded by late-stage IOC event changes or sudden athlete withdrawals.
+\textbf{Task 4 (Decision \& Boundary):} In our Executive Memorandum, we advise NOCs to hire elite foreign coaches only in expanding 2028 disciplines where domestic athletes already clear top-16 qualification. Stress tests show projections stay stable within $\pm\mathbf{1.8}$ medals under typical budget shifts, bounded only by late IOC event changes or sudden athlete withdrawals.
 
 \vspace{1ex}
-\noindent\textbf{Keywords:} Olympic medal forecasting; Hierarchical Negative Binomial; Hurdle-Logit; Difference-in-Differences; Host effect; Resource allocation
+\noindent\textbf{Keywords:} Olympic medal forecasting; Hierarchical Negative Binomial; Hurdle-Logit; Difference-in-Differences; Resource allocation
 \end{document}

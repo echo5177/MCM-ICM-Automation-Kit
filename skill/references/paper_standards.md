@@ -41,9 +41,11 @@ Triage judges spend 10–15 minutes on an initial read; a weak Summary Sheet eli
 ### Format & Visual Hierarchy (Distilled from 2026 O-Award Study)
 - **Header & Heading:** Official 3-column header → specific results-forward title (6–14 words, optional colon) → centered **Summary** heading (never `Abstract`, never omitted).
 - **Single-page balance:** Strictly 1 page at `>= 12pt`, targeting ~15–25% clean breathing room (zero cramping, zero spill to Page 2).
-- **Scannable task anchors:** Open with a 2–3 sentence problem framing hook, then dedicate one crisp paragraph per prompt requirement in exact order (`\textbf{Task 1 (<Topic>):}` or `\textbf{For Task 1,}`).
-- **Selective bolding:** Reserve `\textbf{...}` for task anchors and 1–2 headline numbers/mechanisms per task (avoid both 0-bold walls of text and >24-span bold clutter).
+- **Logic-first opening (zero prompt recap):** Open with **1–2 crisp sentences** stating *how your modeling logic decomposes the problem* — the judge already knows the prompt background; guide their mental model directly into your solution architecture.
+- **Scannable task anchors:** Dedicate one crisp paragraph per prompt requirement in exact order (`\textbf{Task 1 (<Topic>):}` or `\textbf{For Task 1,}`).
+- **Selective numbers & selective bolding:** Put only **claim-proving or decision-anchoring numbers** on Page 1 (do not dump full scoreboard tables or secondary test statistics onto the Summary Sheet). Reserve `\textbf{...}` for task anchors and 1–2 headline numbers/mechanisms per task (avoid both 0-bold walls of text and >24-span bold clutter).
 - **Bottom `Keywords:` line:** 4–6 terms combining the domain object studied and key methods.
+- **Clean-context subagent audit (mandatory before freeze):** After drafting Page 1, spawn a **clean-context subagent** with `nodes/paper_reviewer/prompt_summary_reviewer.md` passing only the Summary Sheet, body text, and `reports/key_results.csv` (never the drafting chat) to independently catch prompt-recap bloat, forward float pointers, and drifted/deleted body support.
 
 ### Exact Per-Requirement Content Formula
 For **each requirement in the exact order the prompt lists them**:

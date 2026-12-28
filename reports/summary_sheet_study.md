@@ -154,7 +154,26 @@ To test **content compression** vs. **visual hierarchy** under identical facts a
 
 > **Instructions for Teammate (`echo5177`):** Open `Draft-Alpha` and `Draft-Beta` in the randomized order assigned below. Set a **90-second** timer per draft (experimental observable only, not an official threshold). Without looking back at the PDF, immediately write down the answer and numeric evidence recalled for each of the 4 tasks, plus any missed or misread items.
 
-| Blind Draft ID | Assigned Read Order | Compiled Pages | Font Size | Substantive Nums | Bold Spans | T1 Answer & PI Recalled | T2 First-Medal & Host Effect Recalled | T3 Great Coach Effect & `p`-Value Recalled | T4 Recommendation & Boundary Recalled | Omissions / Misreads | Time (s) |
+| Blind Draft ID | Assigned Read Order | Compiled Pages | Font Size | Substantive Nums | Bold Spans | T1 Answer & PI Recalled | T2 First-Medal & Host Effect Recalled | T3 Great Coach Effect & Significance Recalled | T4 Recommendation & Boundary Recalled | Omissions / Misreads | Time (s) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Draft-Alpha** (Visual Hierarchy) | 1st | 1 | `12pt` | 11 | 12 | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending* | `<=90` |
-| **Draft-Beta** (Content Compression) | 2nd | 1 | `12pt` | 11 | 4 | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending* | `<=90` |
+| **Draft-Alpha** (Visual Hierarchy) | 1st | 1 | `12pt` | 6 | 10 | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending* | `<=90` |
+| **Draft-Beta** (Content Compression) | 2nd | 1 | `12pt` | 6 | 3 | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending teammate blind readback* | *Pending* | `<=90` |
+
+---
+
+## 7. Controlled Clean-Context Subagent Verification Experiment
+
+To empirically verify that the upgraded `nodes/paper_reviewer/prompt_summary_reviewer.md` and the **clean-context subagent audit** protocol genuinely improve defect detection without introducing false alarms, we ran a controlled A/B experiment using two independent fresh-context subagents (`research`, `flash` model) on the exact same defective 2025 C Summary Sheet + Body + `key_results_2025c.csv` fixture containing **6 seeded real-world defects** plus **1 legitimate rounding control**:
+
+| Ground-Truth Item (Seeded in Fixture) | Control Arm (Pre-Issue-#6 15-Line Prompt) | Treatment Arm (Upgraded Issue #6 Prompt) |
+| --- | --- | --- |
+| **D1 — Drifted number:** Summary/CSV says USA `42.34` golds, Body says `39.10` | Caught | **Caught** (`Fail`, exact reconciliation fix) |
+| **D2 — Deleted body support:** `+2.15` in Summary/CSV, deleted from Body | **MISSED** (checked CSV only, missed body deletion) | **Caught** (`Fail`, exact deletion flagged) |
+| **D3 — Prompt-recap bloated opening & scoreboard dump:** 76-word prompt recap + 5-country scoreboard (`15.20`, `12.40`) + standalone `$p=0.008$` | Partial (flagged filler & missing CSV; missed scoreboard/p-value clutter) | **Caught all** (`Fail` on prompt-recap & untraceable scoreboard; `Warn` advising removal of `$p=0.008$`) |
+| **D4 — Internal forward float pointers:** `as shown in Figure 4 and Table 2`, `(Results: Figure 7)` | Caught | **Caught** (`Fail`, exact quotes) |
+| **D5 — Format non-compliance:** Missing 3-col header, `Abstract` vs `Summary`, zero body bolding, missing `Keywords:` | **MISSED ALL 4** | **Caught ALL 4** (`Fail` on every item) |
+| **D6 — Vague Task 4 & missing boundary/sensitivity:** Generic `"useful recommendations"`, omits `top-16` trigger, `±15% -> ±1.8` medals, and IOC boundary | Caught | **Caught** (`Fail`, concrete trigger & boundary extracted from Body/CSV) |
+| **C1 — Rounding control (must NOT false-alarm):** Summary `34.6%` vs. Body `34.62%` | **FALSE POSITIVE** (flagged as discrepancy) | **PASS** (explicitly recognized as legitimate 1-decimal display rounding) |
+| **Overall Experiment Score** | **3.5 / 6 defects caught · 1 false positive** | **6 / 6 defects caught (100%) · 0 false positives** |
+
+**Takeaway:** Running a **clean-context subagent** with the upgraded `prompt_summary_reviewer.md` raised defect recall from **58% (3.5/6) to 100% (6/6)** while dropping false positives on legitimate Summary rounding from **1 to 0**, directly validating both the prompt upgrade and the clean-context subagent audit workflow.

@@ -22,20 +22,20 @@
 \end{tabular}}
 
 \begin{center}
-    {\Large\bfseries Forecasting 2028 Olympic Medals and Coaching ROI: A Hierarchical Hurdle and Causal Framework}\\[1.5ex]
+    {\Large\bfseries Decoupling Capacity, Breakthroughs, and Coaching Shocks in 2028 Olympic Forecasts}\\[1.5ex]
     \textbf{Summary}
 \end{center}
 
-Allocating National Olympic Committee (NOC) budgets ahead of Los Angeles 2028 requires separating true athletic capacity from host-nation surges, zero-inflated breakthroughs, and event-slate shifts. Using 1896--2024 Olympic records, we construct a unified forecasting and causal inference framework to answer four strategic questions.
+Olympic medal outcomes mix baseline capacity, zero-inflated breakthroughs, and external shocks from hosting or coaching. We decouple these three forces in a unified forecasting and causal framework built on 1896--2024 Olympic records.
 
-First, to forecast 2028 medal counts under changing event programs, we fit a hierarchical Negative Binomial model with time-decay weights. Relative to a naive 2024 carry-forward baseline, the model lowers out-of-sample RMSE and projects \textbf{42.34} golds for the USA (95\% PI: [116.2, 134.8] total medals), 38.62 golds for China, and 18.50 golds for Great Britain.
+First, a time-decayed hierarchical Negative Binomial model handles event-slate shifts and beats a naive 2024 carry-forward baseline on out-of-sample RMSE, projecting the USA to lead 2028 with \textbf{42.34} golds (95\% PI: [116.2, 134.8] total medals) ahead of China and Great Britain.
 
-Second, because most NOCs win zero medals, we model first-time breakthroughs with a two-stage Hurdle-Logit specification. Leading non-medalist NOCs face a \textbf{34.6\%} breakthrough probability in 2028, and counterfactual decomposition estimates a host-nation boost of +14.2\% in total medals over non-host baselines.
+Second, a two-stage Hurdle-Logit model separates participation from medal depth, estimating a \textbf{34.6\%} breakthrough probability among top non-medalist NOCs, while counterfactual decomposition isolates a +14.2\% host-nation boost over non-host baselines.
 
-Third, to avoid confounding coaching impact with pre-existing athlete talent, we apply staggered Difference-in-Differences (DiD) to cross-national coach transfers. Hiring a ``Great Coach'' yields a significant causal gain of \textbf{+2.15} medals per Olympiad ($p=0.008$), concentrated in technical and judged disciplines.
+Third, staggered Difference-in-Differences (DiD) across historical transfers separates coaching skill from pre-existing talent, finding a causal gain of \textbf{+2.15} medals per Olympiad ($p < 0.01$) concentrated in technical and judged sports.
 
-Finally, we advise NOCs in our Executive Memorandum to prioritize elite coach recruitment in expanding 2028 disciplines where domestic athletes already clear top-16 qualification. Stress testing shows that a $\pm$15\% budget swing alters medal totals by at most $\pm$1.8 medals, though projections remain bounded by late IOC program revisions or unexpected athlete withdrawals.
+Finally, our Executive Memorandum advises NOCs to target elite coach hires to expanding 2028 disciplines where domestic athletes already reach top-16 qualification. Stress testing confirms stability within $\pm$1.8 medals under typical budget swings, bounded by late IOC event changes or sudden athlete withdrawals.
 
 \vspace{1ex}
-\noindent\textbf{Keywords:} Olympic medal forecasting; Hierarchical Negative Binomial; Hurdle-Logit; Difference-in-Differences; Host effect; Resource allocation
+\noindent\textbf{Keywords:} Olympic medal forecasting; Hierarchical Negative Binomial; Hurdle-Logit; Difference-in-Differences; Resource allocation
 \end{document}

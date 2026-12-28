@@ -72,11 +72,14 @@
 \end{center}
 
 % One page (>=12pt, ~15-25% clean breathing room, zero spill to Page 2), written last,
-% answers first. Never forward-cite internal figures/tables ("as shown in Figure 8").
-% Keep bolding selective: bold task anchors and 1-2 headline numbers/mechanisms per task
-% (avoid both zero-bold walls of text and cluttered over-bolding). Every substantive number
-% on Page 1 must trace verbatim to reports/key_results.csv and appear in the body.
-[Opening hook: 2--3 sentences on the core problem, data/scope, and integrated framework.]
+% answers first. Never re-tell the prompt in the opening (use 1-2 crisp sentences to guide
+% the judge into your decomposition logic). Put only claim-proving / decision-anchoring
+% numbers on Page 1 (no scoreboard dumps). Never forward-cite internal figures/tables
+% ("as shown in Figure 8"). Keep bolding selective: bold task anchors and 1-2 headline
+% numbers per task. After drafting, run a clean-context subagent with
+% nodes/paper_reviewer/prompt_summary_reviewer.md against the body and reports/key_results.csv.
+[Logic-first opening: 1--2 crisp sentences explaining how your framework decomposes the core
+mechanisms (do not repeat prompt background).]
 
 \textbf{Task 1 ([short topic]):} [What it turns on (one plain sentence). Method justification
 in a concise clause. Quantified answer with unit, baseline comparison, and uncertainty/PI.]
