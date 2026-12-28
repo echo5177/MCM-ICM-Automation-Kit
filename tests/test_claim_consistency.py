@@ -339,8 +339,53 @@ def test_legacy_two_column_key_results_remains_backward_compatible(tmp_path: Pat
     (tmp_path / "reports" / "key_results.csv").write_text("metric,value\nrmse,0.42\n", encoding="utf-8")
     (tmp_path / "paper" / "main.tex").write_text(r"\section{Results} RMSE is 0.42.", encoding="utf-8")
 
-    cfg = build_2025c_claim_project(tmp_path) if False else None
     from mcm_workflow_kit.config import WorkflowConfig
     result = run_claim_consistency_checks(tmp_path, WorkflowConfig.from_mapping({}))
     assert result.status == "pass"
     assert result.structured_registry is False
+
+
+def test_multiline_entity_name_does_not_false_trigger_entity_swap(tmp_path: Path, monkeypatch) -> None:
+    # Multi-word entity wrapped across a line break ("Great\nBritain") must still match cleanly.
+    wrapped = DEFAULT_PAPER_TEX.replace(
+        r"Great Britain to win",
+        "Great\nBritain to win",
+    )
+    cfg = build_2025c_claim_project(tmp_path, paper_tex=wrapped)
+    _patch_pdf(monkeypatch)
+    res = run_claim_consistency_checks(tmp_path, cfg)
+    assert res.status == "pass", [m.message for m in res.messages]
+
+
+def test_generated_table_places_caption_above_tabular_and_stale_pdf_fails_at_final(tmp_path: Path, monkeypatch) -> None:
+    cfg = build_2025c_claim_project(tmp_path, longtable=False)
+    _patch_pdf(monkeypatch)
+
+    table_tex = (tmp_path / "tables" / "key_results_table.tex").read_text(encoding="utf-8")
+    assert table_tex.index(r"\caption{") < table_tex.index(r"\begin{tabular}")
+
+    kr_path = tmp_path / "reports" / "key_results.csv"
+    future = time.time() + 15
+    os.utime(kr_path, (future, future))
+
+    final_res = run_claim_consistency_checks(tmp_path, cfg.with_overrides(release_stage="final"))
+    assert final_res.status == "fail"
+    assert any(i.kind == "stale_artifact" and i.level == "fail" for i in final_res.issues)
+
+    draft_res = run_claim_consistency_checks(tmp_path, cfg.with_overrides(release_stage="draft"))
+    assert draft_res.status == "warn"
+    assert any(i.kind == "stale_artifact" and i.level == "warn" for i in draft_res.issues)
+
+
+def test_clean_context_claim_audit_prompt_and_experiment_report_exist() -> None:
+    repo = Path(__file__).resolve().parents[1]
+    prompt = repo / "MCM_Workflow_Automation_Kit" / "nodes" / "paper_reviewer" / "prompt_claim_audit.md"
+    exp = repo / "reports" / "claim_audit_subagent_experiment.md"
+    assert prompt.is_file()
+    prompt_text = prompt.read_text(encoding="utf-8")
+    assert "Anti-False-Positive Rules" in prompt_text
+    assert "half_stale_interval" in prompt_text
+    assert "unit_pp_confusion" in prompt_text
+    assert exp.is_file()
+    assert "8 / 8" in exp.read_text(encoding="utf-8")
+

@@ -374,6 +374,8 @@ def build_key_results_table_tex(
         lines.extend([
             r"\begin{table}[htbp]",
             r"  \centering",
+            rf"  \caption{{{latex_escape(caption)}}}",
+            rf"  \label{{{label}}}",
             r"  \small",
             r"  \setlength{\tabcolsep}{4pt}",
             r"  \begin{tabular}{@{}l l l l r l@{}}",
@@ -401,8 +403,6 @@ def build_key_results_table_tex(
         lines.extend([
             r"    \bottomrule",
             r"  \end{tabular}",
-            rf"  \caption{{{latex_escape(caption)}}}",
-            rf"  \label{{{label}}}",
             r"\end{table}",
         ])
     return "\n".join(lines) + "\n"
@@ -841,10 +841,11 @@ def extract_tex_claims(tex: str, defresvals: dict[str, str]) -> list[TexClaimSit
 
 
 def _entity_in_text(entity: str, text: str) -> bool:
-    cleaned = entity.strip()
+    cleaned = re.sub(r"\s+", " ", entity.strip())
     if not cleaned:
         return False
-    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(cleaned)}(?![A-Za-z0-9])", text, re.I))
+    flat = re.sub(r"\s+", " ", text)
+    return bool(re.search(rf"(?<![A-Za-z0-9]){re.escape(cleaned)}(?![A-Za-z0-9])", flat, re.I))
 
 
 def _strip_claim_wrappers_for_prose(clause: str) -> str:
@@ -1054,32 +1055,33 @@ def run_claim_consistency_checks(
                 ]
 
     # Artifact freshness checks (recompute / page-cut auto-recheck)
+    freshness_lvl = _stage_level(config)
     if macros_path.is_file():
         if key_results_path.stat().st_mtime_ns > macros_path.stat().st_mtime_ns:
             issue = ClaimIssue(
                 kind="stale_artifact",
-                level="warn",
+                level=freshness_lvl,
                 result_id="*",
                 location=str(config.tables_dir) + "/key_results_macros.tex",
                 pdf_pages=(),
                 detail="reports/key_results.csv is newer than tables/key_results_macros.tex; re-export macros before compiling.",
             )
             issues.append(issue)
-            messages.append(CheckMessage("warn", issue.detail))
+            messages.append(CheckMessage(freshness_lvl, issue.detail))
 
     if paper_pdf_path.is_file() and paper_tex_path.is_file():
         pdf_mtime = paper_pdf_path.stat().st_mtime_ns
         if key_results_path.stat().st_mtime_ns > pdf_mtime:
             issue = ClaimIssue(
                 kind="stale_artifact",
-                level="warn",
+                level=freshness_lvl,
                 result_id="*",
                 location=config.paper_pdf,
                 pdf_pages=(),
                 detail="reports/key_results.csv is newer than paper/main.pdf; recompile PDF so claim consistency checks the latest build.",
             )
             issues.append(issue)
-            messages.append(CheckMessage("warn", issue.detail))
+            messages.append(CheckMessage(freshness_lvl, issue.detail))
 
     # Extract explicit claim sites in TeX
     sites = extract_tex_claims(tex_raw, defresvals)

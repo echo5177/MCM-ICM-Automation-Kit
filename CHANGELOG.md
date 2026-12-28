@@ -12,7 +12,8 @@
 
 - **结构化结果台账与单信源 LaTeX 导出（`claim_consistency.py` & `scripts/export_ledger_tables.py`）**：在兼容旧版 `metric,value` 两列表的前提下，支持 `result_id,metric,value,entity,year,scenario,unit,precision,source_entry,evidence,req_id` 结构化 `reports/key_results.csv`，自动生成 `tables/key_results_macros.tex`（`\defresval` / `\resval{ID}` / `\claimval{ID}{text}` / `\claimref{ID}`）与 `tables/key_results_table.tex`（支持 `--longtable` 跨页表）；`tex_source.py` 同步支持展开结果宏。
 - **五类错例精确定位 + 两类正常对照零误报 + 溯源矩阵**：新增 `claim_consistency_checker` 节点并接入 `orchestrator.py` 与 `v2_gate.py`（`QUALITY_NODES`），输出含结果记录、代码入口（`source_entry` 实查）与最终 PDF 页码的 `claim_consistency_report.md`；精确检出旧版数值、数值/语义正负号反转、`pp` 与 `%`/100 倍比例混用、实体（国家）互换与删图留结论，同时放行半 ULP 正常四舍五入与跨页 `longtable`，并在重算或压页后自动校验产物新鲜度。
-- **阻断跨小问同值顶替与共用 2025 C 回归样本**：`requirement_checker.py` 过滤共享年份（如 `2028`）并校验可选 `result_ids` 绑定；新增 `tests/fixtures/mcm_2025_c_claim_sample.py`（含 2025 C 奖牌预测、95% PI、教练效应与致 NOC Memo，供议题 03/05/10 共用）及 `tests/test_claim_consistency.py`（12 项回归用例），同步更新脚手架模板、`skill/` 与检查清单。
+- **阻断跨小问同值顶替与共用 2025 C 回归样本**：`requirement_checker.py` 过滤共享年份（如 `2028`）并校验可选 `result_ids` 绑定；新增 `tests/fixtures/mcm_2025_c_claim_sample.py`（含 2025 C 奖牌预测、95% PI、教练效应与致 NOC Memo，供议题 03/05/10 共用）及 `tests/test_claim_consistency.py`（15 项回归用例），同步更新脚手架模板、`skill/` 与检查清单。
+- **独立干净上下文 Subagent 盲审提示词与实测验证**：新增 `MCM_Workflow_Automation_Kit/nodes/paper_reviewer/prompt_claim_audit.md` 并写入 `SKILL.md` / `paper_standards.md` 流程；构造 8 处隐蔽无标签错例（微漂移旧值、半旧区间、纯语义正负号反转、百分点/100 倍混用、比较句国家互换、年份错配、纯文本悬空图号）+ 4 处正常对照做盲测实验（`reports/claim_audit_subagent_experiment.md`），对比纯 Python 脚本（1/8 召回、0 误报）与干净上下文 Subagent（8/8 召回、0 误报），同时修复多行换行实体名（如 `Great\nBritain`）误报、将导出表题统一置于表格上方，并使终稿阶段产物过期（`stale_artifact`）升级为 `fail`。
 
 ## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
 
