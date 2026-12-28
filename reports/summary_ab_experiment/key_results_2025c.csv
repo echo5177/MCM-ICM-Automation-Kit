@@ -1,0 +1,11 @@
+result_id,metric,value,entity,year,scenario,unit,precision,source_entry,evidence,req_id
+RES_USA_2028_GOLD,usa_2028_gold,42.34,USA,2028,baseline,medals,2,scripts/run_all.py::predict_medals_2028,fig:medal_forecast;tab:key_results,R1
+RES_USA_2028_TOTAL_PI,usa_2028_total_pi,"[116.2, 134.8]",USA,2028,95% PI,medals,1,scripts/run_all.py::predict_medals_2028,fig:medal_forecast;tab:key_results,R1
+RES_CHN_2028_GOLD,chn_2028_gold,38.62,China,2028,baseline,medals,2,scripts/run_all.py::predict_medals_2028,fig:medal_forecast;tab:key_results,R1
+RES_GBR_2028_GOLD,gbr_2028_gold,18.50,Great Britain,2028,baseline,medals,2,scripts/run_all.py::predict_medals_2028,fig:medal_forecast;tab:key_results,R1
+RES_FIRST_MEDAL_PROB,first_medal_prob,34.6%,Non-medalist NOCs,2028,hurdle_logit,percent,1,scripts/run_all.py::predict_first_medals,tab:first_medal,R2
+RES_HOST_BOOST,host_boost,+14.2%,Host Nation,2028,counterfactual,percent,1,scripts/run_all.py::estimate_host_effect,fig:host_effect,R2
+RES_GREAT_COACH_GAIN,great_coach_gain,+2.15,Treated NOCs,2028,did_att,medals,2,scripts/run_all.py::estimate_coach_effect,fig:coach_did,R3
+RES_GREAT_COACH_PVAL,great_coach_pval,0.008,Treated NOCs,2028,did_att,p-value,3,scripts/run_all.py::estimate_coach_effect,fig:coach_did,R3
+RES_BUDGET_SENS_BAND,budget_sens_band,15%,NOC Portfolio,2028,sensitivity,percent,0,scripts/run_all.py::run_sensitivity,fig:sensitivity,R4
+RES_MEDAL_SENS_DELTA,medal_sens_delta,1.8,NOC Portfolio,2028,sensitivity,medals,1,scripts/run_all.py::run_sensitivity,fig:sensitivity,R4

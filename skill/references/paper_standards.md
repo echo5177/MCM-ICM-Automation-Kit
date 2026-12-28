@@ -34,19 +34,30 @@ This file governs **how to draft, structure, typeset, and polish the submission*
 
 ## 3. Writing the Summary Sheet (Write Last, Answer-First)
 
-Triage judges spend 10–15 minutes on an initial read; a weak Summary Sheet eliminates an otherwise strong paper early. COMAP judges' long-standing advice (*"20 Years of Good Advice"*, UMAP Journal): **give the bottom-line answers and recommendations directly on Page 1 — never write "see inside for results" and never drown results under a long list of technique names.**
+Triage judges spend 10–15 minutes on an initial read; a weak Summary Sheet eliminates an otherwise strong paper early. COMAP judges' long-standing advice (*"20 Years of Good Advice"*, UMAP Journal): **give the bottom-line answers and recommendations directly on Page 1 — never write "see inside for results", never forward-cite internal floats (`"as shown in Figure 8"`), and never drown results under a long list of technique names.**
 
-### Exact Per-Requirement Formula
-Open with a 2–3 sentence problem framing hook (and optional memorable umbrella system name — common in O papers, never a substitute for answers). Then, for **each requirement in the exact order the prompt lists them** (`For Task 1 ... For Task 2 ...`):
+> **Non-Threshold Discipline (`reports/summary_sheet_study.md`):** Word count, substantive number count, page-fill ratio, bold ratio, and 90-second skim time are **experimental diagnostics only**, never official COMAP grading thresholds. Both numeric density and bold density fail as standalone quality metrics — prioritize **scannable task mapping, verifiable quantitative anchors with baselines/intervals, and decision meaning**.
 
-1. **What it turns on** (one plain sentence lifted from `reports/requirements.csv` — the core trade-off, binding constraint, or decision mechanism);
-2. **The concrete quantitative answer** with exact numbers, units, and % deltas vs. baseline (2026 O median: **18 numbers** on Page 1; never fewer than 3);
-3. **The mathematical method in a concise clause** by standard name.
+### Format & Visual Hierarchy (Distilled from 2026 O-Award Study)
+- **Header & Heading:** Official 3-column header → specific results-forward title (6–14 words, optional colon) → centered **Summary** heading (never `Abstract`, never omitted).
+- **Single-page balance:** Strictly 1 page at `>= 12pt`, targeting ~15–25% clean breathing room (zero cramping, zero spill to Page 2).
+- **Logic-first opening (zero prompt recap):** Open with **1–2 crisp sentences** stating *how your modeling logic decomposes the problem* — the judge already knows the prompt background; guide their mental model directly into your solution architecture.
+- **Scannable task anchors:** Dedicate one crisp paragraph per prompt requirement in exact order (`\textbf{Task 1 (<Topic>):}` or `\textbf{For Task 1,}`).
+- **Selective numbers & selective bolding:** Put only **claim-proving or decision-anchoring numbers** on Page 1 (do not dump full scoreboard tables or secondary test statistics onto the Summary Sheet). Reserve `\textbf{...}` for task anchors and 1–2 headline numbers/mechanisms per task (avoid both 0-bold walls of text and >24-span bold clutter).
+- **Bottom `Keywords:` line:** 4–6 terms combining the domain object studied and key methods.
+- **Clean-context subagent audit (mandatory before freeze):** After drafting Page 1, spawn a **clean-context subagent** with `nodes/paper_reviewer/prompt_summary_reviewer.md` passing only the Summary Sheet, body text, and `reports/key_results.csv` (never the drafting chat) to independently catch prompt-recap bloat, forward float pointers, and drifted/deleted body support.
+
+### Exact Per-Requirement Content Formula
+For **each requirement in the exact order the prompt lists them**:
+
+1. **Core problem / what it turns on** (one plain sentence lifted from `reports/requirements.csv` — the core trade-off, binding constraint, or decision mechanism);
+2. **Method justification in a concise clause** (why this model fits the mechanism, by standard name);
+3. **Quantified answer + explicit baseline/delta + uncertainty/interval** (e.g., `42.34` golds, `95% PI [116.2, 134.8]`, `+14.2%` vs. non-host baseline; count substantive results, excluding years, team IDs, and task indices).
 
 Close with:
-- the headline **actionable recommendation** (and mention of the executive letter/memo if requested);
-- **one honest limitation**, stated once (avoid apologetic hedging throughout the paper);
-- a **`Keywords:`** line containing both the domain object studied and key methods.
+- the headline **actionable recommendation** with its operational trigger (and mention of the executive letter/memo if requested);
+- **one honest operating boundary / limitation**, stated once (avoid apologetic hedging throughout the paper);
+- **100% traceability** of every substantive Summary number to `reports/key_results.csv` and the paper body (verified by `summary_checker` / `paper_hygiene_checker` and Issue #3's numeric consistency checks).
 
 ---
 
