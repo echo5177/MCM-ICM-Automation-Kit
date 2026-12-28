@@ -267,7 +267,10 @@ def run_workflow(
     if selected is not None:
         unknown = sorted(selected - all_known)
         if unknown:
-            raise ValueError(f"Unknown workflow node(s): {', '.join(unknown)}")
+            raise ValueError(
+                f"Unknown workflow node(s): {', '.join(unknown)}. "
+                f"Valid nodes: {', '.join(sorted(all_known))}"
+            )
 
     if mode == "full" and (selected is None or "project_pipeline" in selected):
         nodes.append(

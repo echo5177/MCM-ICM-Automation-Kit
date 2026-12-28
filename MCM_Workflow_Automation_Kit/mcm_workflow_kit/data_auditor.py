@@ -137,6 +137,8 @@ def _group_counts(
 
 
 CSV_ENCODING_FALLBACKS: tuple[str, ...] = ("utf-8-sig", "cp1252", "latin-1")
+SUPPORTED_TABULAR_EXTENSIONS: set[str] = {".csv", ".tsv", ".xlsx", ".xls", ".parquet", ".json"}
+NON_TABULAR_EXTENSIONS: set[str] = {".pdf", ".zip", ".gz", ".tar", ".md", ".markdown", ".png", ".jpg", ".jpeg", ".svg", ".tex", ".bib"}
 
 
 def _read_delimited_with_fallback(path: Path, *, sep: str = ",") -> tuple[pd.DataFrame, str]:
@@ -206,6 +208,15 @@ def build_data_audit(
         path = resolve_project_path(project_root, relative_path)
         if not path.is_file():
             messages.append(CheckMessage("fail", f"Raw data file missing: {relative_path}"))
+            continue
+        if path.suffix.lower() in NON_TABULAR_EXTENSIONS:
+            messages.append(
+                CheckMessage(
+                    "warn",
+                    f"Skipped non-tabular file in raw_data_files ({relative_path}); "
+                    f"track non-tabular documents/archives in data_source_manifest.csv instead.",
+                )
+            )
             continue
         try:
             audit = audit_csv_file(path, display_path=relative_path, group_columns=group_columns)

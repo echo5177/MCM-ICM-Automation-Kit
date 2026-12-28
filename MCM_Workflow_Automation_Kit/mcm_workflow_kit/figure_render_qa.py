@@ -334,7 +334,8 @@ def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
                         f"ax{idx} text overlap: {snip_a!r} vs {snip_b!r}"
                     )
 
-    # 4) Cross-axes & inset collisions (e.g., inset subplot title hitting parent canvas text).
+    # 4) Cross-axes & inset collisions (e.g., inset subplot title hitting parent canvas text,
+    # or adjacent sibling subplot titles touching/colliding horizontally).
     min_px = max(3.0, tol_px)
     for i in range(len(global_items)):
         own_a, role_a, snip_a, bb_a = global_items[i]
@@ -343,6 +344,15 @@ def _check_text_collisions(fig, renderer, tol_px: float = 2.0) -> list[str]:
             if own_a == own_b:
                 continue
             ow, oh, ratio = _bbox_overlap_metrics(bb_a, bb_b)
+            both_titles = role_a.endswith(".title") and role_b.endswith(".title")
+            if both_titles:
+                y_overlap = min(float(bb_a.y1), float(bb_b.y1)) - max(float(bb_a.y0), float(bb_b.y0))
+                x_gap = max(float(bb_a.x0), float(bb_b.x0)) - min(float(bb_a.x1), float(bb_b.x1))
+                if y_overlap > 0.0 and x_gap < 2.0:
+                    collisions.append(
+                        f"cross-axes title collision (gap={x_gap:.1f}px): {role_a} {snip_a!r} vs {role_b} {snip_b!r}"
+                    )
+                    continue
             if ow > min_px and oh > min_px and ratio >= 0.15:
                 collisions.append(
                     f"cross-axes overlap: {role_a} {snip_a!r} vs {role_b} {snip_b!r}"
@@ -369,6 +379,25 @@ def _check_signal_range(fig, min_signal_ratio: float | None) -> list[str]:
             # Skip pure horizontal reference lines (constant across all points).
             if len(vals) >= 2 and (max(vals) - min(vals)) > 0:
                 ys.extend(vals)
+        # Also include scatter / PathCollection y-offsets so scatter-only axes are measured accurately.
+        for coll in getattr(ax, "collections", []):
+            if not coll.get_visible():
+                continue
+            get_offsets = getattr(coll, "get_offsets", None)
+            if not callable(get_offsets):
+                continue
+            try:
+                offsets = get_offsets()
+                if offsets is not None and len(offsets) >= 2:
+                    cvals = [
+                        float(pt[1])
+                        for pt in offsets
+                        if len(pt) >= 2 and pt[1] is not None and math.isfinite(float(pt[1]))
+                    ]
+                    if len(cvals) >= 2 and (max(cvals) - min(cvals)) > 0:
+                        ys.extend(cvals)
+            except Exception:  # noqa: BLE001
+                continue
         if len(ys) < 2:
             continue
         data_span = max(ys) - min(ys)

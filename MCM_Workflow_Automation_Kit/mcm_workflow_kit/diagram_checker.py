@@ -160,7 +160,15 @@ def run_diagram_checks(
         else:
             manifest_path = manifest_row.get("path", "")
             manifest_source = manifest_row.get("source_script", "")
-            if _norm_rel(manifest_path) != _norm_rel(png_rel):
+            allowed_paths = {_norm_rel(png_rel)}
+            pdf_rel = str(source.get("pdf", "")).strip()
+            if pdf_rel:
+                allowed_paths.add(_norm_rel(pdf_rel))
+            elif png_rel:
+                sibling_pdf = Path(png_rel).with_suffix(".pdf")
+                if resolve_project_path(root, str(sibling_pdf)).is_file():
+                    allowed_paths.add(_norm_rel(str(sibling_pdf)))
+            if _norm_rel(manifest_path) not in allowed_paths:
                 messages.append(
                     CheckMessage(
                         "fail",

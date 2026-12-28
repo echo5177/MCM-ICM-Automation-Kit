@@ -105,11 +105,17 @@ def summary_control_number(first_page: str) -> str:
     return found[0] if found else ""
 
 
+DOI_URL_RE = re.compile(
+    r"https?://\S+|10\.\d{4,9}/\S+|zenodo(?:\\_|[\s._-])+\d+|\\(?:url|href)\{[^{}]*\}",
+    re.I,
+)
+
+
 def header_control_number(pages: list[str]) -> str:
     """The number the page headers carry: the most common 7-digit number in the top lines."""
     top = Counter()
     for page in pages:
-        head = "\n".join(line for line in page.splitlines()[:5])
+        head = DOI_URL_RE.sub(" ", "\n".join(line for line in page.splitlines()[:5]))
         top.update(set(CONTROL_RE.findall(head)))
     return top.most_common(1)[0][0] if top else ""
 
@@ -130,7 +136,7 @@ def is_toc_page(page: str) -> bool:
 
 
 def _looks_like_toc_continuation(page: str) -> bool:
-    """Detect a sparse ToC overflow tail (e.g., 1-2 entries spilling onto page 3)."""
+    """Detect a ToC overflow tail (e.g., entries spilling onto pages 3-4)."""
     if DOT_LEADER_RE.search(page):
         return True
     non_header = [
@@ -138,11 +144,13 @@ def _looks_like_toc_continuation(page: str) -> bool:
         for ln in page.splitlines()
         if ln.strip() and not PAGE_HEADER_LINE_RE.match(ln)
     ]
-    if not non_header or len(non_header) > 10:
+    if not non_header or len(non_header) > 30:
         return False
-    has_numbered_entry = any(TOC_ENTRY_NUM_RE.search(ln) for ln in non_header)
+    numbered_count = sum(1 for ln in non_header if TOC_ENTRY_NUM_RE.search(ln))
     has_prose_sentence = any(len(ln) >= 60 and ln.endswith((".", "!", "?")) for ln in non_header)
-    return has_numbered_entry and not has_prose_sentence
+    if len(non_header) <= 10:
+        return numbered_count > 0 and not has_prose_sentence
+    return numbered_count >= max(2, len(non_header) // 2) and not has_prose_sentence
 
 
 def _toc_page_indices(pages: list[str]) -> set[int]:
@@ -201,12 +209,13 @@ def pages_before_ai_report(pages: list[str]) -> int:
 
 def references_start(pages: list[str]) -> int | None:
     toc_pages = _toc_page_indices(pages)
+    last_hit: int | None = None
     for index, page in enumerate(pages):
         if index == 0 or index in toc_pages:
             continue
         if REFERENCES_RE.search(page):
-            return index + 1
-    return None
+            last_hit = index + 1
+    return last_hit
 
 
 def check_control_numbers(pages: list[str], tex: str, config: WorkflowConfig,
@@ -268,9 +277,12 @@ def check_control_numbers(pages: list[str], tex: str, config: WorkflowConfig,
                 f"The control number is missing on page(s) {', '.join(map(str, missing[:10]))}"
                 + (" ..." if len(missing) > 10 else "") + "; check their headers.",
             ))
-    numbers_in_tex = sorted(set(CONTROL_RE.findall(tex)))
+    # Strip URLs and DOI tokens (e.g., 10.5281/zenodo.6405084 or Zenodo 6405084) before scanning for stray 7-digit team numbers.
+    tex_clean = DOI_URL_RE.sub(" ", tex)
+    pages_clean = [DOI_URL_RE.sub(" ", page) for page in pages]
+    numbers_in_tex = sorted(set(CONTROL_RE.findall(tex_clean)))
     stray = [n for n in numbers_in_tex if n != summary and n not in placeholders]
-    if stray and any(n in page for n in stray for page in pages):
+    if stray and any(n in page for n in stray for page in pages_clean):
         messages.append(CheckMessage(
             "warn",
             f"Other 7-digit numbers also appear in the paper ({', '.join(stray[:4])}). If any is a "

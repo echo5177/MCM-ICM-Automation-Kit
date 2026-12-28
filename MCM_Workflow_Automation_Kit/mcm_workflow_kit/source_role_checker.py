@@ -113,8 +113,13 @@ def evaluate_rows(
                     f"is a {artifact} ({local_path}). Download the actual data or reclassify.",
                 )
             )
-        # Rule B (legacy/heuristic): external card used as data/validation evidence.
-        elif is_external and artifact in {"card", "document"} and claims_data:
+        # Rule B (legacy/heuristic): external card/unclassified document used as data/validation evidence.
+        # Explicitly classified `parameter_source` PDFs (published specs/papers) are legitimate parameter sources.
+        elif (
+            is_external
+            and claims_data
+            and (artifact == "card" or (artifact == "document" and role != "parameter_source"))
+        ):
             messages.append(
                 CheckMessage(
                     "fail",
