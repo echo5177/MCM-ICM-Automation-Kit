@@ -74,6 +74,12 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
       full allowance with substance: aim for ~20-25 counted pages. Keep physical page numbering
       continuous from Page 1 (do not reset after the ToC), and keep the AI Use Report
       AFTER references (it does NOT count toward 25; the config subtracts `ai_report_pages`).
+- [ ] **Executive deliverable (if requested by the prompt).** Start from
+      `templates/letter_executive.template.tex` or `templates/memo_executive.template.tex`,
+      include it **before References** so it counts toward the 25-page limit, declare any
+      strict recipient/XOR/page-cap rules in `deliverables` (or `kind=deliverable` in
+      `reports/requirements.csv`), and run `nodes/paper_reviewer/prompt_deliverable_reviewer.md`
+      (including a teammate blind-readback check).
 
 ## 3. Verify (this is where ProbA failed the first time)
 

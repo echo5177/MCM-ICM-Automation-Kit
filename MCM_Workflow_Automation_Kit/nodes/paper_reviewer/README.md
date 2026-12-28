@@ -8,6 +8,10 @@ perspective so a single reviewer's blind spot does not pass:
 
 - `prompt_harsh_judge.md` — substance, traceability, contest readiness (the story).
 - `prompt_summary_reviewer.md` — the Summary Sheet only.
+- `prompt_deliverable_reviewer.md` — prompt-mandated executive deliverables
+  (Letter / Memo / Policy Brief): recipient & exclusive-choice compliance,
+  page cap, `reports/key_results.csv` numeric/sign fidelity, and the 4-field
+  teammate blind-readback protocol.
 - `prompt_submission_integrity_checker.md` — mechanical readiness (page limit,
   control number, ToC/References, placeholders).
 - `prompt_verifier.md` — **re-derives the numbers** and hunts modeling/coding

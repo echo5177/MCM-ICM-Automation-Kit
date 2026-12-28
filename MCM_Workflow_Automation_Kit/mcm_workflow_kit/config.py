@@ -94,6 +94,12 @@ class WorkflowConfig:
     # section that holds it. COMAP's award levels are defined by how completely and how
     # clearly the requirements are addressed.
     requirements_file: str = "reports/requirements.csv"
+    # --- executive deliverables (deliverable_checker) ---
+    # Optional explicit rules for prompt-mandated letters/memos (page caps, audience,
+    # XOR recipient choices, required key_results IDs). Empty list still auto-triggers
+    # from any `kind=deliverable` row in reports/requirements.csv, and skips cleanly
+    # when the problem asks for no special deliverable.
+    deliverables: list[dict[str, Any]] = field(default_factory=list)
     # --- model ladder (model_ladder_checker) ---
     # The naive baseline and each added component on one metric; a component stays only if
     # it wins. Written by the pipeline.
@@ -216,6 +222,7 @@ class WorkflowConfig:
             submission_pdf=str(data.get("submission_pdf", "")),
             max_pdf_mb=float(data.get("max_pdf_mb", 20.0)),
             requirements_file=str(data.get("requirements_file", "reports/requirements.csv")),
+            deliverables=list(data.get("deliverables", [])),
             model_ladder_file=str(data.get("model_ladder_file", "reports/model_ladder.csv")),
             param_ledger_file=str(data.get("param_ledger_file", "reports/param_ledger.csv")),
             param_ledger_required=bool(data.get("param_ledger_required", True)),

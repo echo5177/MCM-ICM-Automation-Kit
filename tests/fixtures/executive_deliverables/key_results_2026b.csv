@@ -1,0 +1,7 @@
+result_id,metric,value,entity,year,scenario,unit,precision,source_entry,evidence,req_id
+RES_B_HYBRID_TIME,construction_timeline,14.2,Moon Colony,2050-2064,hybrid_optimal,years,1,scripts/run_all.py::solve_hybrid,tab:scenarios;fig:pareto,R1
+RES_B_ELEV_TIME,elevator_only_timeline,558.7,Moon Colony,2050+,elevator_only,years,1,scripts/run_all.py::solve_elevator,tab:scenarios,R1
+RES_B_HYBRID_COST,hybrid_total_cost,2.84,Moon Colony,2050-2064,hybrid_optimal,trillion USD,2,scripts/run_all.py::solve_hybrid,tab:scenarios,R1
+RES_B_COST_SAVING,cost_change_vs_rockets,-41.8,Moon Colony,2050-2064,hybrid_vs_rockets,%,1,scripts/run_all.py::solve_hybrid,tab:scenarios,R1
+RES_B_WATER_COST,annual_water_cost,48.5,Moon Colony,2065,operational_water,billion USD,1,scripts/run_all.py::water_supply,tab:water,R3
+RES_B_EMISS_CUT,emission_change_vs_rockets,-68.4,Earth Atmosphere,2050-2064,green_hybrid,%,1,scripts/run_all.py::env_impact,fig:emissions,R4

@@ -1,0 +1,72 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Standalone Executive Letter Template (1 page; included BEFORE References
+%% so it counts toward COMAP's 25-page solution limit).
+%%
+%% Usage inside paper/main.tex (before References and Report on Use of AI):
+%%   \clearpage
+%%   \input{letter_executive}
+%%
+%% Design principles (distilled from 2026 O-award deliverables):
+%%   1. Keep \pagestyle{fancy} active (NEVER use \thispagestyle{empty}) so the
+%%      Team Control Number and continuous physical page number stay visible.
+%%   2. Zero displayed equations: translate model results into executive
+%%      decisions, triggers, phased milestones, and cost/impact numbers.
+%%   3. Every number MUST match reports/key_results.csv and the main body
+%%      verbatim (optionally bind via \resval{RES_ID} or \claimval{RES_ID}{...}).
+%%   4. Fit cleanly on 1 page (or the prompt's exact page allowance) at 12pt.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Letter to [Named Decision-Maker / Agency]}
+\label{sec:executive-letter}
+
+\noindent\rule{\textwidth}{1.2pt}\\[-2pt]
+\noindent
+\textbf{Date:} [Month Day, Year] \hfill \textbf{From:} Team \#\Team\\
+\textbf{To:} [Exact Named Recipient / Agency from Problem Statement]\\
+\textbf{Subject:} [Action-Oriented Decision Subject with Headline Metric]\\[-4pt]
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{0.6em}
+\noindent Dear [Named Recipient / Leadership],
+
+\vspace{0.4em}
+\noindent\textbf{Bottom-Line Recommendation.}
+[Open in 2--3 sentences with the concrete recommended course of action, the
+deciding trade-off, and the headline quantitative outcome traceable to
+\texttt{reports/key\_results.csv} (e.g., total cost, timeline, or % reduction
+vs.\ baseline).]
+
+\vspace{0.4em}
+\noindent\textbf{Phased Action Plan \& Decision Triggers.}
+\begin{itemize}
+    \item \textbf{Phase 1 ([Horizon / Milestone]):} [Specific operational action,
+    owner, and quantified effect from the model.]
+    \item \textbf{Phase 2 ([Horizon / Milestone]):} [Scale-up or contingency action
+    activated when the monitored KPI crosses threshold X.]
+    \item \textbf{Phase 3 ([Horizon / Milestone]):} [Long-term stabilization or
+    sustainability target with quantified buffer/margin.]
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Option / Scenario} & \textbf{Primary Metric} & \textbf{Cost / Resource} & \textbf{Risk / Trade-off} \\
+\midrule
+Baseline / Status Quo & [Value + Unit] & [Value + Unit] & [Key vulnerability] \\
+\textbf{Recommended Plan} & \textbf{[Value + Unit]} & \textbf{[Value + Unit]} & \textbf{[Quantified margin]} \\
+\bottomrule
+\end{tabular}
+\caption{Executive comparison of strategic options (all figures from \texttt{reports/key\_results.csv}).}
+\label{tab:letter-options}
+\end{table}
+
+\noindent\textbf{Key Trade-offs, Risks, and Operating Boundaries.}
+[State 1--2 honest conditions under which the recommendation shifts (e.g.,
+failure-rate threshold, cost ceiling, or external demand shock) and the exact
+KPI the recipient should monitor to trigger the contingency plan.]
+
+\vspace{0.6em}
+\noindent Respectfully submitted,\\[0.4em]
+\textbf{Team \#\Team}

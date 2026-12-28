@@ -1,0 +1,98 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Standalone Executive Memorandum Template (1-2 pages; included BEFORE
+%% References so it counts toward COMAP's 25-page solution limit).
+%%
+%% Usage inside paper/main.tex (before References and Report on Use of AI):
+%%   \clearpage
+%%   \input{memo_executive}
+%%
+%% Design principles (distilled from 2026 O-award Memos: 2601410, 2602555,
+%% 2602848, 2611034, 2621467):
+%%   1. Keep \pagestyle{fancy} active (NEVER use \thispagestyle{empty}) so the
+%%      Team Control Number and continuous physical page number stay visible.
+%%   2. Standard TO / FROM / DATE / SUBJECT header block + crisp Executive
+%%      Summary opening with bottom-line recommendation upfront.
+%%   3. Zero displayed equations: use structured bullets, a compact decision
+%%      table, and a phased rollout roadmap (Pilot -> Partial -> Full Launch).
+%%   4. Every number MUST match reports/key_results.csv and the main body
+%%      verbatim (optionally bind via \resval{RES_ID} or \claimval{RES_ID}{...}).
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Memorandum}
+\label{sec:executive-memo}
+
+\begin{center}
+    {\large\bfseries MEMORANDUM}\\[2pt]
+    {\normalsize [Short Decision-Focused Subtitle]}
+\end{center}
+
+\noindent\rule{\textwidth}{1.2pt}\\[-2pt]
+\noindent
+\textbf{To:} [Exact Named Recipient / Executive Team from Problem Statement]\\
+\textbf{From:} Team \#\Team\\
+\textbf{Date:} [Month Day, Year]\\
+\textbf{Subject:} [Concise Strategic Upgrade / Recommendation Headline]\\[-4pt]
+\noindent\rule{\textwidth}{0.6pt}
+
+\vspace{0.5em}
+\noindent\textbf{1. Executive Summary}
+
+\noindent [2--3 crisp sentences stating the core problem, the recommended
+system/policy change, and the headline quantified improvement over the current
+baseline (with exact numbers and units from \texttt{reports/key\_results.csv}).]
+
+\vspace{0.4em}
+\noindent\textbf{2. Key Findings from Historical / System Audit}
+\begin{itemize}
+    \item \textbf{[Vulnerability / Mechanism 1]:} [Plain-language diagnosis backed
+    by exact model numbers and concrete historical/case evidence.]
+    \item \textbf{[Vulnerability / Mechanism 2]:} [Quantified comparison between
+    existing options (e.g., Option A vs.\ Option B) with exact deltas.]
+    \item \textbf{[Structural Driver / Equity Insight]:} [Key factor revealed by
+    the model that management must account for.]
+\end{itemize}
+
+\vspace{0.4em}
+\noindent\textbf{3. Recommended Policy \& Operational Design}
+
+\noindent [State the recommended action, its concrete decision trigger or
+parameter setting, and any audience/user-facing operational hook (e.g., on-screen
+transparency metric, alert dashboard, or fallback safety net).]
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Mechanism / Policy} & \textbf{Primary KPI} & \textbf{Secondary KPI} & \textbf{Operational Readiness} \\
+\midrule
+Current Baseline & [Value] & [Value] & Existing rule \\
+Alternative Baseline & [Value] & [Value] & Low friction \\
+\textbf{Recommended Design} & \textbf{[Value]} & \textbf{[Value]} & \textbf{Phased rollout} \\
+\bottomrule
+\end{tabular}
+\caption{Decision comparison across candidate mechanisms (sourced from \texttt{reports/key\_results.csv}).}
+\label{tab:memo-comparison}
+\end{table}
+
+\noindent\textbf{4. Phased Implementation Roadmap}
+\begin{enumerate}
+    \item \textbf{Phase I (Shadow Pilot):} [Run in parallel without altering live
+    outcomes to calibrate threshold parameters.]
+    \item \textbf{Phase II (Targeted Rollout):} [Activate the primary safety net
+    or rule adjustment on a bounded scope.]
+    \item \textbf{Phase III (Full Deployment):} [Full rollout paired with KPI
+    monitoring and post-cycle public transparency summary.]
+\end{enumerate}
+
+\noindent\textbf{5. Risks, Trade-offs, and Operating Conditions}
+
+\noindent [State the main trade-off (e.g., fairness vs.\ engagement, cost vs.\
+timeline), one honest limitation (e.g., behavioral adaptation under new rules or
+unobserved confounders), and the monitoring condition that triggers recalibration.]
+
+\vspace{0.6em}
+\begin{flushright}
+Respectfully submitted,\\
+\textbf{Team \#\Team}
+\end{flushright}

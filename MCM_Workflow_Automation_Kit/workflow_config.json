@@ -53,6 +53,8 @@
     "max_words_per_page": 490,
     "_diagram_user_comment": "A flowchart a teammate drew (PPTX/PDF/SVG): import it with import_flowchart.py and register {\"figure_id\": \"fig:workflow\", \"origin\": \"user\", \"source\": \"flowchart.pptx\", \"pdf\": \"figures/concept/workflow.pdf\"}. The gates then check the import receipt instead of the Kit's JSON: the source changed after import fails; text under 7 pt, too tall, too wide or raster images warn.",
     "diagram_sources": [],
+    "_deliverables_comment": "Prompt-triggered executive deliverables (deliverable_checker). Leave empty when the prompt asks for no letter/memo (still auto-triggers from kind=deliverable rows in reports/requirements.csv). Each entry supports req_id, kind (letter/memo/brief), section, min_pages, max_pages, audience_mode (all/any/xor), recipients, exclude_recipients, and required_key_results.",
+    "deliverables": [],
     "release_artifacts": [
         "paper/main.tex",
         "paper/main.pdf",

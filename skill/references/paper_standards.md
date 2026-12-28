@@ -69,10 +69,11 @@ Phrases like *"optimize transport"*, *"strengthen governance"*, or *"encourage s
 - **Failure boundary** and **what KPI to monitor afterwards**.
 
 ### Executive Letter / Memorandum Gold Standards (Distilled from 2026 O Papers)
-Whenever the prompt asks for a letter, memorandum, or article, treat it as a **standalone, zero-equation graded deliverable** (1–2 pages):
-- Address it to the **actual named decision-maker or agency** with clean executive visual packaging (`TO / FROM / DATE / SUBJECT`, accent rule, or crisp shaded "Key Findings" callout box).
-- Translate equations into punchy executive language and include concrete **operational/UX hooks** (e.g., phased rollout calendar, on-screen dashboard/metric bar, embedded Cost–Benefit or Scenario Trade-off table, safety-margin over-provisioning triggers).
-- Ensure every number in the Letter matches the Summary Sheet and Body **verbatim**.
+Whenever the prompt asks for a letter, memorandum, or article, start from the standalone templates (`templates/letter_executive.template.tex` or `templates/memo_executive.template.tex`) and include it **before References and before the Report on Use of AI** so it is counted inside COMAP's 25-page solution limit (see `reports/executive_deliverable_study.md`):
+- Address it to the **exact named decision-maker or agency** with clean executive visual packaging (`TO / FROM / DATE / SUBJECT`, accent rule, or crisp shaded "Key Findings" callout box). For exclusive either/or prompts (e.g., 2026 ICM E: *"either Sungrove University or Borealis University (not both)"*), address strictly one choice in the header/salutation.
+- Keep `\pagestyle{fancy}` active (never use `\thispagestyle{empty}`, which drops the Team Control Number header) and stay at `12pt` font within the exact prompt page cap (1 page for a one-page letter; 1–2 pages for a one- to two-page memo).
+- Translate equations into punchy executive language (zero displayed equations) and include concrete **operational/UX hooks** (e.g., phased rollout calendar, on-screen dashboard/metric bar, embedded Cost–Benefit or Scenario Trade-off table, safety-margin over-provisioning triggers).
+- Ensure every number and sign/direction in the Letter/Memo matches `reports/key_results.csv`, the Summary Sheet, and Body **verbatim** (`deliverable_checker` enforces prompt presence, recipient/XOR rules, page cap, counted-page placement, and SSOT numeric/sign consistency; `nodes/paper_reviewer/prompt_deliverable_reviewer.md` runs the 4-field teammate blind-readback check).
 
 ---
 
