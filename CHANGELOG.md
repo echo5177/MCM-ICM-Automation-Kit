@@ -6,6 +6,15 @@
 
 ---
 
+## 2026-12-28 · 参考 2026 O 奖范文实现 Letter/Memo 独立模板、审稿提示词与题面触发式交付检查（Closes #10）
+
+此前 `paper_standards.md` 与 `requirement_checker.py` 仅对交付物展示公式和数字偏少做基础提醒，缺少独立版式模板、真实受众/二选一收件人检查、PDF 实测页数与计入 25 页位置校验、以及与 `reports/key_results.csv` 共用信源的数字漂移和方向颠倒定位：
+
+- **范文对照与实验依据（`reports/executive_deliverable_study.md`）**：对照 2026 B/C/D/E/F 官方题面，逐页拆解 6 篇本地全文 2026 C 题 O 奖 Memo（`2601410`/`2602555`/`2602848`/`2611034`/`2618925`/`2621467`）及 B/D/E 跨题型 O 奖结构特征，明确区分“题面硬要求（缺交、错收件人/二选一违规、超页、置于 AI 报告之后、数字漂移/方向颠倒）”与“可读性提醒（展示公式、缺 Memo 字段、缺行动/权衡词、`\thispagestyle{empty}` 丢页眉）”。
+- **独立模板与专项审稿提示词**：新增 `templates/letter_executive.template.tex`（1 页独立信件）、`templates/memo_executive.template.tex`（1–2 页独立备忘录）与 `MCM_Workflow_Automation_Kit/nodes/paper_reviewer/prompt_deliverable_reviewer.md`（含仅看信件的 4 项队友盲测复述卡）；同步更新 `paper_main.template.tex`、`skill/references/paper_standards.md`、`skill/SKILL.md` 与 `checklists/NEW_PROBLEM_CHECKLIST.md`。
+- **题面触发式交付门禁（`deliverable_checker.py`）与回归测试**：接入 `orchestrator.py`、`v2_gate.py` 与配置模板（`deliverables` 字段，默认空列表且可自动从 `requirements.csv` 的 `kind=deliverable` 行解析页数上限与 `either X or Y (not both)` 规则），无交付要求（如 2026 F 题）零误报；共用 `reports/key_results.csv`（兼容旧版及议题 03 结构化列与 `\resval`/`\claimval`），并增补对外信件泄露内部仓库路径（如 `reports/key_results.csv`）的硬检查。新增 2026 B（1 页实编译 PDF）、2026 C（2 页实编译 PDF）、2026 E（二选一）、2026 F（负例）及 6 类故意缺陷回归测试（`tests/test_deliverable_checker.py`）。
+- **干净上下文 Subagent 盲审协议与对抗小实验**：在 `prompt_deliverable_reviewer.md`、`skill/SKILL.md`、`skill/references/paper_standards.md` 中固化“任务完成后派生空白上下文 Subagent 做 5 点盲审 + 主动构造绕过正则的对抗缺陷小实验”机制，并在 `reports/executive_deliverable_study.md` 记录 A/B/C 三组盲审实测（不仅 100% 抓出 7 项绕过正则的隐蔽逻辑雷，还当场抓出并修复了初版 2026 B 样例中的真实 3 倍运力算术差与表注路径泄露）。
+
 ## 2026-12-26 · 去 AI 味视觉体系（反方框/去顶标/去图标）与跨子轴渲染碰撞检查
 
 结合 44 篇近两届 O 奖视觉拆解与 2025 MCM C 题 5 组同数据原型人工评估，明确“到处画四面圆角方框、数据图上方加杂志大标题与卡通图标”是最重的 AI 生成痕迹，据此将审定后的高颜值图表主体与无框排版规则沉淀入 Kit（流程图保持开放，不强塞盒式模板）：

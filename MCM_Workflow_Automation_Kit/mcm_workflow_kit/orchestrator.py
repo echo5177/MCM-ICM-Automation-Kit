@@ -13,6 +13,7 @@ from typing import Callable, Sequence
 from .ai_use_checker import write_ai_use_report
 from .config import KIT_ROOT, WorkflowConfig, load_config, resolve_project_path
 from .data_auditor import write_data_audit_outputs
+from .deliverable_checker import write_deliverable_report
 from .diagram_checker import write_diagram_qa_report
 from .diagram_quality_checker import write_diagram_quality_report
 from .experiment_audit import write_experiment_audit_report
@@ -254,6 +255,7 @@ def run_workflow(
         ("paper_qa", lambda: write_paper_qa_report(root, config)),
         ("mcm_format_checker", lambda: write_mcm_format_report(root, config)),
         ("requirement_checker", lambda: write_requirement_report(root, config)),
+        ("deliverable_checker", lambda: write_deliverable_report(root, config)),
         ("paper_hygiene_checker", lambda: write_paper_hygiene_report(root, config)),
         ("submission_checker", lambda: write_submission_report(root, config)),
         ("ai_use_checker", lambda: write_ai_use_report(root, config)),

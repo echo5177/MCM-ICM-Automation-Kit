@@ -1,0 +1,99 @@
+\section{Memorandum}
+\label{sec:memo-dwts}
+
+\begin{center}
+    {\large\bfseries MEMORANDUM}\\[2pt]
+    {\normalsize Voting Mechanism Audit and Rule Redesign for Future Seasons}
+\end{center}
+
+\noindent\rule{\textwidth}{1.0pt}\\[-2pt]
+\noindent
+\textbf{To:} Executive Producers, \textit{Dancing with the Stars} (DWTS)\\
+\textbf{From:} Team \#2699999\\
+\textbf{Date:} February 2, 2026\\
+\textbf{Subject:} Reducing Controversial Eliminations by 84.5\% While Preserving Viewer Excitement\\[-4pt]
+\noindent\rule{\textwidth}{0.5pt}
+
+\vspace{0.5em}
+\noindent\textbf{1. Executive Summary}
+
+\noindent Across 34 seasons of \textit{Dancing with the Stars}, our constrained Bayesian
+reconstruction reproduces historical eliminations with \textbf{98.5\%} consistency and
+exposes a structural trade-off between technical credibility and fan excitement. We
+recommend replacing static percentage or rank rules with \textbf{Adaptive Stability
+Weighting paired with the Bottom-2 Judge Save}. In counterfactual replays, this system
+reduces unfair eliminations by \textbf{84.5\%} (achieving a top multi-criteria score of
+\textbf{0.8101}, versus 0.6138 for Rank and 0.2945 for Percent) while preserving
+\textbf{95.0\%} retention of fan-favorite contenders.
+
+\vspace{0.4em}
+\noindent\textbf{2. Diagnosis of Historical Voting Rules}
+\begin{itemize}
+    \item \textbf{Percent Rule Vulnerability (Seasons 3--27):} Because raw vote shares
+    enter additively without compression, runaway fanbases can overwhelm large technical
+    deficits, directly enabling controversial outcomes such as Season 27.
+    \item \textbf{Rank Rule Compression (Seasons 1--2, 28--34):} Converting fan votes to
+    ordinal ranks caps extreme popularity spikes and lifts multi-criteria performance to
+    0.6138, but loses information about narrow versus decisive judge-score gaps.
+    \item \textbf{Partner and Casting Effects:} Mixed-effects attribution shows
+    professional dance partners explain \textbf{36.8\%} of judge-score variance, whereas
+    fan votes respond primarily to celebrity recognition and charisma.
+\end{itemize}
+
+\vspace{0.4em}
+\noindent\textbf{3. Recommended System \& On-Screen Engagement Hook}
+
+\noindent Adopt \textbf{Adaptive Stability Weighting + Bottom-2 Judge Save}:
+\begin{itemize}
+    \item \textbf{Adaptive Judge Authority:} Increase judge weight automatically when the
+    panel shows high consensus (low score variance) and shift weight toward viewers when
+    judges disagree, keeping fans decisive in close artistic weeks.
+    \item \textbf{Mandatory Bottom-2 Judge Save:} Retain the live dance-off save as an
+    objective firewall whenever the bottom-two combined margin falls within 5\%.
+    \item \textbf{Live ``Tension Bar'' Broadcast Graphic:} Display the real-time balance
+    between judge consensus and audience momentum during elimination segments to turn rule
+    transparency into on-air drama.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Voting System} & \textbf{Composite Score} & \textbf{Unfair Elim. Delta} & \textbf{Fan Retention} \\
+\midrule
+Percent Rule (S3--S27) & 0.2945 & Baseline (highest risk) & 97.2\% \\
+Rank Rule (S1--S2, S28+) & 0.6138 & Moderate reduction & 94.1\% \\
+\textbf{Adaptive Weighting + Save} & \textbf{0.8101} & \textbf{-84.5\% reduction} & \textbf{95.0\%} \\
+\bottomrule
+\end{tabular}
+\caption{Counterfactual evaluation across 34 DWTS seasons.}
+\label{tab:memo-2026c}
+\end{table}
+
+\noindent\textbf{4. Three-Season Implementation Roadmap}
+\begin{enumerate}
+    \item \textbf{Phase I (Season 35 -- Shadow Pilot):} Run Adaptive Stability Weighting
+    offline alongside the active Rank + Save rule to calibrate consensus thresholds and
+    verify zero broadcast-timing overhead.
+    \item \textbf{Phase II (Season 36 -- Triggered Judge Save Upgrade):} Introduce the
+    5\%-margin Bottom-2 Save protocol on air with clear host explanation and post-season
+    aggregated vote summaries.
+    \item \textbf{Phase III (Season 37 -- Full Launch):} Deploy full Adaptive Weighting
+    together with the live Tension Bar graphic and balanced pro-partner pairing guidelines.
+\end{enumerate}
+
+\noindent\textbf{5. Trade-offs, Risks, and Operating Boundaries}
+
+\noindent Tightening the technical floor slightly trims extreme underdog upsets, which
+some viewers enjoy for unpredictability. Furthermore, transparent weighting may induce
+strategic voting adaptation (Lucas critique) over multiple seasons. Producers should
+monitor weekly vote entropy (triggering recalibration if entropy exceeds 0.82 or if
+fan-favorite retention dips below 90\%) and audit partner assignments each preseason so
+casting fairness remains aligned with the scoring rules.
+
+\vspace{0.6em}
+\begin{flushright}
+Respectfully submitted,\\
+\textbf{Team \#2699999}
+\end{flushright}

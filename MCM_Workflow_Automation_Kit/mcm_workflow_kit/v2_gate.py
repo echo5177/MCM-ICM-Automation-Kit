@@ -29,6 +29,7 @@ from .reporting import CheckMessage, status_from_messages, write_markdown_report
 QUALITY_NODES = (
     "mcm_format_checker",
     "requirement_checker",
+    "deliverable_checker",
     "model_ladder",
     "param_ledger",
     "submission_checker",

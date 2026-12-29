@@ -985,6 +985,7 @@ def _all_nodes(status_map):
         "paper_qa",
         "mcm_format_checker",
         "requirement_checker",
+        "deliverable_checker",
         "model_ladder",
         "param_ledger",
         "paper_hygiene_checker",

@@ -1,0 +1,8 @@
+result_id,metric,value,entity,year,scenario,unit,precision,source_entry,evidence,req_id
+RES_C_CONSIST,fan_vote_consistency,98.5,DWTS S1-S34,2005-2025,bayesian_inverse,%,1,scripts/run_all.py::invert_votes,tab:validation,R1
+RES_C_UNFAIR_DELTA,unfair_elim_change,-84.5,DWTS S1-S34,2005-2025,adaptive_plus_save,%,1,scripts/run_all.py::simulate_rules,fig:pareto,R4
+RES_C_FAIR_SCORE,multi_criteria_fairness,0.8101,DWTS S1-S34,2005-2025,adaptive_plus_save,index,4,scripts/run_all.py::evaluate_rules,tab:rules,R4
+RES_C_RANK_SCORE,rank_method_score,0.6138,DWTS S1-S34,2005-2025,rank_baseline,index,4,scripts/run_all.py::evaluate_rules,tab:rules,R2
+RES_C_PCT_SCORE,percent_method_score,0.2945,DWTS S1-S34,2005-2025,percent_baseline,index,4,scripts/run_all.py::evaluate_rules,tab:rules,R2
+RES_C_RETENTION,fan_favorite_retention,95.0,DWTS S1-S34,2005-2025,adaptive_plus_save,%,1,scripts/run_all.py::simulate_rules,fig:pareto,R4
+RES_C_PARTNER_VAR,partner_variance_share,36.8,Pro Dancers,2005-2025,lmm_icc,%,1,scripts/run_all.py::fit_lmm,tab:lmm,R3
