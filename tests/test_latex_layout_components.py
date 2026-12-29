@@ -29,6 +29,7 @@ def test_paper_template_includes_o_award_layout_defaults_and_optional_components
     # Upgraded default typography & table packages
     for pkg in (
         r"\usepackage{microtype}",
+        r"\usepackage{indentfirst}",
         r"\usepackage{booktabs}",
         r"\usepackage{tabularx}",
         r"\usepackage{multirow}",
