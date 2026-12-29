@@ -81,6 +81,8 @@ Start the **Writing lane** before the **Modeling lane** finishes. Waiting for fi
 
 ### Handoff Contract (Mandatory Whenever Numbers Cross Lanes)
 
+For two teammates use `MCM_Workflow_Automation_Kit/docs/team_handoff.md` in the scaffold. Rotate lead and challenger by claim. Independently recompute one result from the other's branch before integration. Preserve the reviewed PDF separately and test its hash and an offline rebuild in a clean directory. A role simulation does not sign for a person.
+
 | Field | Why |
 | --- | --- |
 | **Quantity** | Exact name in words and symbol |

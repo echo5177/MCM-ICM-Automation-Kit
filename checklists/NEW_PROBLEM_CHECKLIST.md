@@ -16,6 +16,8 @@ conda env create -f environment.yml    # or reuse the shared 'mcm' env
 Load the Skill `mcm-icm-competition-paper` (installed globally via `python scripts/install_skill.py`
 in the Kit template repo) so the agent follows the paper standards while writing.
 
+- [ ] Copy `MCM_Workflow_Automation_Kit/docs/team_handoff.md` into the private project. Agree on review swaps, a disputed result deadline and a tested recovery copy.
+
 ## 0b. Contest-window rules
 
 Read `skill/references/competition_operations.md`, "Contest-window rules", before the problems
