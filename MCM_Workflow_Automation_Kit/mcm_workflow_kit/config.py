@@ -44,6 +44,7 @@ class WorkflowConfig:
     ai_report_pages: int = 0  # pages of AI Use Report, excluded from the contest page count
     judge_review_file: str = "reports/workflow/judge_review.md"
     judge_history_file: str = "reports/workflow/judge_review_history.jsonl"
+    independent_review_file: str = ""  # Enabled in new project configurations.
     judge_min_score: int = 4
     judge_required_categories: int = 6
     diagram_min_nodes: int = 8
@@ -185,6 +186,7 @@ class WorkflowConfig:
                     "reports/workflow/judge_review_history.jsonl",
                 )
             ),
+            independent_review_file=str(data.get("independent_review_file", "")).strip(),
             judge_min_score=int(data.get("judge_min_score", 4)),
             judge_required_categories=int(data.get("judge_required_categories", 6)),
             diagram_min_nodes=int(data.get("diagram_min_nodes", 8)),

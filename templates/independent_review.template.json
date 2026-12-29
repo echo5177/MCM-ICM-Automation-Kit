@@ -1,0 +1,28 @@
+{
+  "roles": {
+    "reader": {
+      "session": "[fresh context ID]",
+      "evidence": "[what was checked independently, with page or calculation]",
+      "finding_ids": []
+    },
+    "judge": {
+      "session": "[fresh context ID]",
+      "paper_sha256": "[PDF reviewed in this pass]",
+      "evidence": "[what was checked independently, with page or calculation]",
+      "finding_ids": []
+    },
+    "verifier": {
+      "session": "[fresh context ID]",
+      "paper_sha256": "[PDF reviewed in this pass]",
+      "evidence": "[what was checked independently, with page or calculation]",
+      "finding_ids": []
+    },
+    "challenger": {
+      "session": "[fresh context ID]",
+      "paper_sha256": "[PDF reviewed in this pass]",
+      "evidence": "[what was checked independently, with page or calculation]",
+      "finding_ids": []
+    }
+  },
+  "findings": {}
+}
