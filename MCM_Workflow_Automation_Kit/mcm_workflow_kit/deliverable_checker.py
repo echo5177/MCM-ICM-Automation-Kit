@@ -113,6 +113,11 @@ PLACEHOLDER_RE = re.compile(
     r"\b(?:TODO|TBD|team\s+xxx)\b|\[(?:Recipient|Date|Subject|Team|Action|Number|Insert)[^\]]*\]",
     re.I,
 )
+INTERNAL_PATH_LEAK_RE = re.compile(
+    r"(?:reports|scripts|tables|src|figures)/[A-Za-z0-9_\\.\-]+\.(?:csv|py|json|tex|md)\b|"
+    r"\b(?:key\\_results|key_results|requirements|param\\_ledger|param_ledger|workflow\\_config|workflow_config)\.(?:csv|json)\b",
+    re.I,
+)
 
 # Executive structure & readability cues
 MEMO_FIELD_PATTERNS = {
@@ -805,6 +810,17 @@ def run_deliverable_checks(project_root: str | Path, config: WorkflowConfig) -> 
                 _stage(
                     config,
                     f"{spec.req_id}: deliverable '{target.title}' contains placeholder text '{ph_match.group(0)}'.",
+                )
+            )
+
+        # Internal repo/pipeline file-path leakage check (hard at final)
+        leak_match = INTERNAL_PATH_LEAK_RE.search(body_tex)
+        if leak_match:
+            messages.append(
+                _stage(
+                    config,
+                    f"{spec.req_id}: deliverable '{target.title}' exposes internal repository/file path "
+                    f"'{leak_match.group(0)}' to an external executive audience; remove internal file traces.",
                 )
             )
 

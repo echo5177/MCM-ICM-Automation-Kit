@@ -160,12 +160,13 @@ def test_2026b_one_page_letter_to_mcm_agency_passes(tmp_path: Path) -> None:
     kr_csv = (FIXTURES_DIR / "key_results_2026b.csv").read_text(encoding="utf-8")
     req_csv = (
         "req_id,requirement,kind,turns_on,expected,answer,section,evidence,status\n"
-        "R5,\"Write a one-page letter recommending a course of action to the fictional MCM Agency to build and sustain a 100,000-person Moon Colony.\",deliverable,,,Hybrid plan takes 14.2 years at $2.84T (-41.8% cost) and -68.4% emissions.,Letter to the MCM Agency,,answered\n"
+        "R5,\"Write a one-page letter recommending a course of action to the fictional MCM Agency to build and sustain a 100,000-person Moon Colony.\",deliverable,,,Hybrid plan takes 101.3 years at $3.11T (-36.3% cost) and -54.4% emissions.,Letter to the MCM Agency,,answered\n"
     )
     body = (
-        "Our hybrid model completes the 100M-ton build in 14.2 years vs 558.7 years for elevators alone "
-        "(\\$1.62 trillion) and 11.4 years for rockets alone (\\$4.88 trillion), saving \\$2.04 trillion (-41.8\\%) "
-        "at \\$2.84 trillion total cost, cutting emissions by 68.4\\%, with \\$48.5 billion annual water cost."
+        "Our hybrid model completes the 100M-ton build in 101.3 years (987,000 t/yr) vs 186.2 years for all three "
+        "elevators alone (537,000 t/yr, \\$1.62 trillion) and 111.1 years for rockets alone (900,000 t/yr, \\$4.88 trillion), "
+        "saving \\$1.77 trillion (-36.3\\%) at \\$3.11 trillion total cost (\\$1.49 trillion above elevators alone, "
+        "84.9 years faster), cutting emissions by 54.4\\%, with \\$48.5 billion annual water cost."
     )
     tex = _wrap_full_paper(team="2690202", body_section=body, deliverable_tex=letter_tex)
     _setup_project(tmp_path, tex_text=tex, requirements_csv=req_csv, key_results_csv=kr_csv, compile_pdf=True)
@@ -303,7 +304,7 @@ def test_wrong_recipient_fails(tmp_path: Path) -> None:
     wrong_tex = letter_tex.replace("Moon Colony Management (MCM) Agency", "NASA Headquarters").replace(
         "MCM Agency", "NASA"
     )
-    tex = _wrap_full_paper(team="2690202", body_section="14.2 years, $2.84T, -41.8%, -68.4%, $48.5B.", deliverable_tex=wrong_tex)
+    tex = _wrap_full_paper(team="2690202", body_section="101.3 years, 186.2 years, 111.1 years, 1.62, 4.88, 1.77, 1.49, 3.11, -36.3%, -54.4%, 48.5.", deliverable_tex=wrong_tex)
     _setup_project(tmp_path, tex_text=tex)
     cfg = _make_config(
         deliverables=[
@@ -333,7 +334,7 @@ def test_page_overflow_and_post_ai_placement_fail(tmp_path: Path) -> None:
     overflow_tex = letter_tex + "\n\\newpage\nExtra second page spilling past the 1-page cap.\n"
     tex = _wrap_full_paper(
         team="2690202",
-        body_section="14.2 years, 558.7 years, 2.84 trillion, 41.8%, 68.4%, 48.5 billion.",
+        body_section="101.3 years, 186.2 years, 111.1 years, 1.62, 4.88, 1.77, 1.49, 3.11, -36.3%, -54.4%, 48.5.",
         deliverable_tex=overflow_tex,
     )
     _setup_project(tmp_path, tex_text=tex, compile_pdf=True)
@@ -358,7 +359,7 @@ def test_page_overflow_and_post_ai_placement_fail(tmp_path: Path) -> None:
     post_ai_dir = tmp_path / "post_ai"
     tex_post_ai = _wrap_full_paper(
         team="2690202",
-        body_section="14.2 years, 558.7 years, 2.84 trillion, 41.8%, 68.4%, 48.5 billion.",
+        body_section="101.3 years, 186.2 years, 111.1 years, 1.62, 4.88, 1.77, 1.49, 3.11, -36.3%, -54.4%, 48.5.",
         deliverable_tex=letter_tex,
         deliverable_after_ai=True,
     )
@@ -465,7 +466,40 @@ Team \#2699999
 
 
 # ---------------------------------------------------------------------------
-# 10. Orchestrator & Report Writer Integration
+# 10. Internal Repository Path Leakage Check (discovered by clean-context subagent)
+# ---------------------------------------------------------------------------
+def test_internal_repo_path_leakage_fails_at_final(tmp_path: Path) -> None:
+    letter_tex = (FIXTURES_DIR / "letter_2026b_mcm_agency.tex").read_text(encoding="utf-8")
+    leaked_tex = letter_tex.replace(
+        "Executive comparison of 100M-ton lunar delivery scenarios.",
+        "Executive comparison (sourced from \\texttt{reports/key\\_results.csv}).",
+    )
+    tex = _wrap_full_paper(
+        team="2690202",
+        body_section="101.3 years, 186.2 years, 111.1 years, 1.62, 4.88, 1.77, 1.49, 3.11, -36.3%, -54.4%, 48.5.",
+        deliverable_tex=leaked_tex,
+    )
+    _setup_project(tmp_path, tex_text=tex)
+    cfg = _make_config(
+        deliverables=[
+            {
+                "req_id": "R5",
+                "kind": "letter",
+                "section": "Letter to the MCM Agency",
+                "min_pages": 1,
+                "max_pages": 1,
+                "audience_mode": "any",
+                "recipients": ["MCM Agency"],
+            }
+        ]
+    )
+    result = run_deliverable_checks(tmp_path, cfg)
+    assert result.status == "fail"
+    assert any("internal repository/file path" in m.message.lower() for m in result.messages)
+
+
+# ---------------------------------------------------------------------------
+# 11. Orchestrator & Report Writer Integration
 # ---------------------------------------------------------------------------
 def test_orchestrator_runs_deliverable_checker_and_writes_report(tmp_path: Path) -> None:
     tex = _wrap_full_paper(team="2690606", body_section="Model results.", deliverable_tex="")
