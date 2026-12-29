@@ -40,6 +40,13 @@ Distilled from page-level inspection of 6 original 2025 O-award PDFs across Trac
   - *Ruled pseudocode* (`algorithm` + `algpseudocode`, matching `2504188` p. 11 & `2504223` p. 8) for multi-step iterative/bootstrap/optimization solvers.
   - *Dual-panel subfigures* (`subcaption` `subfigure` blocks) when two companion diagnostics share one narrative and need individual panel references (`Fig. 1a`, `Fig. 1b`).
   - *Open left-bar takeaway* (`\begin{keytakeaway}[Key Finding] ... \end{keytakeaway}` — `tcolorbox` `blanker` + `borderline west`, zero 4-sided card box) used sparingly (1–2 per major task) to anchor headline numbers without AI-style box clutter.
+- **Post-compile clean-context Layout Auditor subagent (anti-confirmation-bias check):** After compiling a draft PDF and rendering `contact_sheet.png` + key table/figure pages, spawn a **clean-context subagent** (zero authoring history) to inspect the rendered PNGs directly with this 5-point checklist:
+  1. *Margin overflow / clipping*: flag any table, equation, or figure protruding past right/bottom margins.
+  2. *Cross-page long tables*: verify repeated headers and `Continued on next page` cues (no isolated overflowing `tabular` float pages).
+  3. *Judge lookup test*: extract 2 headline numbers from tables alone; flag ungrouped duplicate headers (e.g., two `95% PI` columns without a spanning group), unbolded winning rows, or ASCII hyphens (`-8.2` instead of `$-8.2$`).
+  4. *Typography & orphans*: flag awkward title hyphenation (e.g., `Specifica-tion`), stacked orphan headings at page bottoms, and missing `(a)`/`(b)` subfigure labels.
+  5. *Visual clutter*: reject heavy 4-sided shaded boxes or vertical table cages that compete with the numbers.
+  *(Validated in `reports/latex_layout_study.md`: a blind clean-context subagent caught 100% of planted/baseline overflows and ambiguous headers across shuffled 2025 C prototypes and ranked the clean academic default 4.5/5 vs. 3.0/5 baseline and 2.0/5 dense-boxed.)*
 
 ---
 

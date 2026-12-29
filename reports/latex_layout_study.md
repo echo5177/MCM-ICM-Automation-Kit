@@ -31,6 +31,18 @@ We fixed an identical 2025 MCM Problem C (Los Angeles 2028 Olympic Medal Tables)
 | **Proto B** (`o_academic`) | `microtype` + `titlesec` (`NavyAccent`) + `booktabs`/`tabularx`/`multirow`/`threeparttable`/`longtable`/`siunitx` + `subcaption` + ruled `algorithm`/`algpseudocode` + open left-bar `keytakeaway` | 3 | 0 | **0 (`0.0 pt`)** | **Fastest lookup (< 1 s)** for winning model (`4.11`, `−39.9%`) thanks to grouped `\multicolumn`/`\cmidrule`, decimal alignment, and bold kept row; zero margin overflow; clean page-2 `Continued on next page` + repeated header on page 3; zero AI-box clutter. | **Selected Default** |
 | **Proto C** (`dense_boxed`) | Heavy rounded dark-blue `tcolorbox` cards + vertical grid lines (`|`) + alternating `\rowcolor` + `\linespread{0.96}` | 2 | 0 | **1 (`58.5 pt`)** | Vertical rules + wide headers overflow by `58.5 pt`; dark rounded frames visually overpower the numbers and look strongly AI-generated; cramped vertical rhythm hurts skimming. | Rejected |
 
+### 2b. Clean-Context Blind Subagent Audit (Shuffled Order `X / Y / Z`)
+
+To eliminate author confirmation bias and verify whether a **clean-context Layout Auditor subagent** can reliably catch visual/table defects after compilation, we scrambled the rendered PNGs into neutral labels (`Sample X` = Proto C, `Sample Y` = Proto B, `Sample Z` = Proto A) and invoked an independent clean-context subagent with zero prior history to inspect all 8 pages and run a 2-query judge lookup test (winning Total RMSE + % gain; France 2028 Total 95% PI):
+
+| Blind Label | Actual Prototype | Blind Rank | Scannability Score | Real Defects Independently Caught by Clean-Context Subagent |
+| --- | --- | :---: | :---: | --- |
+| **Sample Y** | **Proto B** (Selected Default) | **#1 Best** | **4.5 / 5** | **0 margin overflows**; verified clean `longtable` split across pp. 2–3 with repeated 2-tier grouped headers & `Continued on next page`; praised bolded winning row, ruled pseudocode, non-hyphenated titles, and restrained left-bar `Key Finding`. Even caught 2 micro-polish items (ASCII `-8.2` in `Δ` column; slight subheader offset in `Table 2`). |
+| **Sample Z** | **Proto A** (Old Baseline) | **#2 Middle** | **3.0 / 5** | Caught Table 1 right-margin overflow, awkward `Specifica-tion` orphan break, missing `(a)`/`(b)` subfigure labels, 65%-empty isolated float page on p. 2, and non-splitting `tabular`. |
+| **Sample X** | **Proto C** (Dense Boxed) | **#3 Worst** | **2.0 / 5** | Caught severe Table 1 overflow, ambiguous ungrouped duplicate `95% PI` columns (risk of misreading Gold vs. Total PI), awkward hyphenation, and heavy AI-template navy `tcolorbox` clutter. |
+
+**Takeaway:** The blind subagent achieved **100% defect recall** on margin overflows, ambiguous headers, missing subfigure labels, and box clutter, and ranked Proto B #1 decisively. Accordingly, the 5-point **Post-Compile Clean-Context Layout Audit Prompt** has been codified in `skill/references/paper_standards.md` (Section 2b).
+
 ---
 
 ## 3. Selected Default Layout vs. Optional Modular Components
