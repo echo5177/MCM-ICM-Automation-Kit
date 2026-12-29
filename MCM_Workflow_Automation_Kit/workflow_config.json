@@ -9,6 +9,7 @@
     "external_data_dir": "data/raw/external",
     "external_data_required": false,
     "source_manifest_required": false,
+    "experiment_protocol_file": "reports/experiment_protocol.json",
     "paper_tex": "paper/main.tex",
     "paper_pdf": "paper/main.pdf",
     "latex_log": "paper/main.log",

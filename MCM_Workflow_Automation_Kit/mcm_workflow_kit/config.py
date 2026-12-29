@@ -98,6 +98,8 @@ class WorkflowConfig:
     # The naive baseline and each added component on one metric; a component stays only if
     # it wins. Written by the pipeline.
     model_ladder_file: str = "reports/model_ladder.csv"
+    # Enabled by new scaffolds. Preserve legacy configurations with no evidence file.
+    experiment_protocol_file: str = ""
     # --- parameter ledger (param_ledger) ---
     # Every number the model takes as given: unit, origin, source, where it is used. Set
     # param_ledger_required to false only when the model takes no given parameters.
@@ -217,6 +219,7 @@ class WorkflowConfig:
             max_pdf_mb=float(data.get("max_pdf_mb", 20.0)),
             requirements_file=str(data.get("requirements_file", "reports/requirements.csv")),
             model_ladder_file=str(data.get("model_ladder_file", "reports/model_ladder.csv")),
+            experiment_protocol_file=str(data.get("experiment_protocol_file", "")).strip(),
             param_ledger_file=str(data.get("param_ledger_file", "reports/param_ledger.csv")),
             param_ledger_required=bool(data.get("param_ledger_required", True)),
             ai_use_log_file=str(data.get("ai_use_log_file", "reports/ai_use_log.csv")),

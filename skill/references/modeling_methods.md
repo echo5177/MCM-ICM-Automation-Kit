@@ -84,6 +84,10 @@ A check that can only confirm the current plan is not an audit. Every action bel
 
 ## 6. Statistical Reporting Completeness
 
+Before reporting a gain, emit `reports/experiment_protocol.json` as described in `MCM_Workflow_Automation_Kit/docs/experiment_protocol.md`. Use identical evaluation keys and weights, units, scoring rules and pool policies. For each forecast fold record when training labels, calibration data, features and postprocessing inputs were actually available. Use past folds for stacking. Hide future labels and perturb their values to check prediction invariance.
+
+A CI on a mean cannot be used as a PI on one future case. When searching over breaks or models, rerun the complete search under the null and compare the same aggregate. Define the eligible family before screening. Report effect size, uncertainty and the identification limit. For ODEs check each term, initial and boundary conditions, and the decision under step halving. For integer programs verify both integrality and original constraints after export. See `reports/experiment_validity_2025c.md` for the replay and its limitations.
+
 Every statistical claim in prose, tables, or captions must satisfy all four rules:
 
 1. **Hypothesis tests:** Name the exact test (e.g., paired Wilcoxon signed-rank, Welch's $t$, Mann–Whitney $U$, ADF, Hausman), test statistic, sample size $n$, $p$-value, and explicit null hypothesis $H_0$.

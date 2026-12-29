@@ -74,6 +74,7 @@ Four small tables carry what a judge cannot see in code and what a human must de
 | File | Who writes it | What the gate does with it |
 | --- | --- | --- |
 | `reports/requirements.csv` | human writes `turns_on` and `expected` first; answers fill in as models finish | every requirement answered, located, on the Summary Sheet; detects orphan sections (`requirement_checker`) |
+| `reports/experiment_protocol.json` | modeling pipeline | actual test keys, units, information cutoffs and applicable statistical or feasibility evidence |
 | `reports/model_ladder.csv` | modeling pipeline | naive Rung-0 baseline per requirement; kept model must beat simpler rungs (`model_ladder`) |
 | `reports/param_ledger.csv` | whoever puts a number into code | unit, L0–L3 origin, and valid source for every constant (`param_ledger`) |
 | `reports/ai_use_log.csv` | whoever uses an AI tool, this agent included | printed Report on Use of AI names every logged tool (`ai_use_checker`) |

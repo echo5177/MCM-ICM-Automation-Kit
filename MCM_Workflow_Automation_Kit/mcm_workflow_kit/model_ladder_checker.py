@@ -31,11 +31,13 @@ single rung-0 row whose `model` is `n/a` and whose `note` gives the reason.
 from __future__ import annotations
 
 import csv
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from .config import WorkflowConfig, resolve_project_path
+from .experiment_protocol import check_protocol
 from .pdf_text import page_texts
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 from .requirement_checker import read_requirements
@@ -94,6 +96,8 @@ def read_ladder(path: Path) -> tuple[list[Rung], list[str], list[str]]:
             continue
         try:
             value: float | None = float(row["value"].replace(",", ""))
+            if not math.isfinite(value):
+                raise ValueError
         except ValueError:
             value = None
         rungs.append(Rung(row["req_id"], rung, row["model"], row["metric"], value, row["value"],
@@ -112,7 +116,7 @@ def _better(a: float, b: float, higher: bool) -> bool:
     return (a - b) > tolerance if higher else (b - a) > tolerance
 
 
-def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[CheckMessage]:
+def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig, *, comparable=True) -> list[CheckMessage]:
     messages: list[CheckMessage] = []
     rungs = sorted(rungs, key=lambda r: r.rung)
     baseline = next((r for r in rungs if r.rung == 0), None)
@@ -120,6 +124,8 @@ def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[
         return [_stage(config, f"{req_id}: no rung 0. Enter the naive baseline (a grouped mean, a "
                                f"linear fit, the rule a person would use) and its score.")]
     if baseline.not_applicable:
+        if len(rungs) > 1:
+            messages.append(_stage(config, f"{req_id}: n/a baseline cannot be compared to other rungs."))
         if not baseline.note:
             messages.append(_stage(config, f"{req_id}: the baseline is marked n/a with no reason in `note`."))
         return messages
@@ -136,10 +142,8 @@ def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[
     if dup_rungs:
         messages.append(CheckMessage(
             "fail", f"{req_id}: duplicate rung number(s): {', '.join(map(str, dup_rungs))}."))
-    if len({r.metric for r in rungs}) > 1:
-        messages.append(CheckMessage(
-            "warn", f"{req_id}: rungs use different metrics ({', '.join(sorted({r.metric for r in rungs}))}); "
-                    f"a ladder compares one metric."))
+    if not baseline.metric or len({r.metric for r in rungs}) > 1:
+        messages.append(_stage(config, f"{req_id}: use one named metric across the ladder."))
     if len({r.higher_is_better for r in rungs}) > 1:
         messages.append(_stage(
             config, f"{req_id}: rungs disagree on `higher_is_better`; use one direction across the ladder."))
@@ -147,6 +151,8 @@ def check_group(req_id: str, rungs: list[Rung], config: WorkflowConfig) -> list[
     if len(kept) != 1:
         return messages + [_stage(config, f"{req_id}: {len(kept)} rung(s) marked kept; mark exactly "
                                           f"the one the paper uses.")]
+    if messages or not comparable:
+        return messages
     chosen = kept[0]
     higher = chosen.higher_is_better
     beaten_by = [r for r in rungs if r is not chosen and _better(r.value, chosen.value, higher)]
@@ -212,8 +218,17 @@ def run_model_ladder_checks(project_root: str | Path, config: WorkflowConfig) ->
     for req_id in model_reqs:
         if req_id not in groups:
             messages.append(_stage(config, f"{req_id} is a modeling requirement with no rung on the ladder."))
+    blocked = set()
+    if config.experiment_protocol_file:
+        protocol = resolve_project_path(root, config.experiment_protocol_file)
+        for key, issue in check_protocol(protocol, groups):
+            blocked.update(groups if key is None else [key])
+            messages.append(_stage(config, issue))
     for req_id, members in groups.items():
-        messages.extend(check_group(req_id, members, config))
+        comparable = req_id not in blocked
+        messages.extend(check_group(req_id, members, config, comparable=comparable))
+        if len({(r.metric, r.higher_is_better) for r in members}) != 1:
+            blocked.add(req_id)
 
     # The paper has to show the comparison: judges do not see the code.
     tex_path = resolve_project_path(root, config.paper_tex)
@@ -230,7 +245,8 @@ def run_model_ladder_checks(project_root: str | Path, config: WorkflowConfig) ->
         baseline = next((r for r in members if r.rung == 0), None)
         for rung in members:
             gain = ""
-            if baseline and baseline.value not in (None, 0) and rung.value is not None and rung.rung > 0:
+            if (req_id not in blocked and baseline and baseline.metric and baseline.value not in (None, 0)
+                    and rung.value is not None and rung.rung > 0):
                 change = 100 * (rung.value - baseline.value) / abs(baseline.value)
                 gain = f"{change:+.1f}%"
             report_rows.append({"req_id": req_id, "rung": rung.rung, "model": rung.model,

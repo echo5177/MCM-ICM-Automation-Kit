@@ -1,0 +1,28 @@
+{
+  "[req_id]": {
+    "design": "forecast",
+    "version": "[input snapshot hash]",
+    "command": "[command from project root incl. seed]",
+    "unit": "[canonical score unit]",
+    "checks": [],
+    "folds": [
+      {
+        "id": "[fold id]",
+        "as_of": null,
+        "test_start": null,
+        "test_end": null,
+        "runs": {
+          "0": {
+            "test_id": "[digest of actual evaluation keys]",
+            "unit": "[canonical score unit]",
+            "pool": "[same mass policy or none]",
+            "train_until": null,
+            "calibration_until": null,
+            "features_until": null,
+            "post_until": null
+          }
+        }
+      }
+    ]
+  }
+}
