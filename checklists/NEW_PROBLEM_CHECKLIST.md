@@ -55,6 +55,7 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
       used. An assumed value needs a sensitivity test that varies it.
 - [ ] **AI use log.** Add a row to `reports/ai_use_log.csv` each time a tool is used for a new
       purpose (translation and code completion count). Do not reconstruct it at the end.
+- [ ] **Comparable runs.** Generate `reports/experiment_protocol.json` from the actual runs. Check the holdout keys, units and latest available inputs including calibration and postprocessing. Follow `MCM_Workflow_Automation_Kit/docs/experiment_protocol.md`.
 - [ ] **Baseline first, for every requirement.** Have the pipeline write
       `reports/model_ladder.csv`: rung 0 is the naive baseline, each rung above adds one
       component, one metric throughout. A component stays only if it wins, and the paper

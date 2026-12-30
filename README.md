@@ -142,7 +142,7 @@ Summary: 20 node(s) | 0 fail | 0 warn | reports -> reports/workflow/
 4. **`param_ledger`** — verifies every model constant in `reports/param_ledger.csv` has value, unit, origin, and an existing source/citation (FAIL at `final`).
 5. **`result_checker`** — boundary-safe numeric traceability (`\%`, `\num{}`), extensionless `\includegraphics` resolution, table files, and placeholder bans across `\input`-expanded `.tex`.
 6. **`experiment_audit`** — token-aware audit of random seeds (`random_state=None` rejected), parameter sweeps, and template text in figures.
-7. **`model_ladder`** — requires a Rung-0 naive baseline per modeling requirement; **FAILS** if the kept rung loses to a simpler one without justification.
+7. **`model_ladder`** — requires a Rung-0 naive baseline per modeling requirement; **FAILS** if the kept rung loses to a simpler one without justification. New projects also verify [comparable runs and evidence](MCM_Workflow_Automation_Kit/docs/experiment_protocol.md) before computing gains. See the [2025 C replay](reports/experiment_validity_2025c.md).
 8. **`diagram_checker`** & 9. **`diagram_quality_checker`** — verifies structured concept diagram sources (or teammate-imported vector PDFs via `import_flowchart.py`) and rejects sparse boxes-and-arrows diagrams.
 10. **`paper_qa`** — LaTeX/PDF compile & page-length checks preferring measured `pages_before_ai_report`.
 11. **`mcm_format_checker`** — COMAP Summary Sheet layout, `hyperref` border suppression (`hidelinks`/`colorlinks=true`/`pdfborder={0 0 0}`), float/caption checks, first model page ($\le 7$), unknown config key detection, and **gate-lowering detection**.

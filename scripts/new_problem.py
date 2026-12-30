@@ -110,6 +110,10 @@ def scaffold(target: Path, problem_letter: str | None, force: bool, year: int | 
         TEMPLATE_ROOT / "templates" / "model_ladder.template.csv",
         target / "reports" / "model_ladder.csv",
     )
+    shutil.copy2(
+        TEMPLATE_ROOT / "templates" / "experiment_protocol.template.json",
+        target / "reports" / "experiment_protocol.json",
+    )
     # 6d) Parameter ledger: every number the model takes as given, with unit and origin.
     shutil.copy2(
         TEMPLATE_ROOT / "templates" / "param_ledger.template.csv",

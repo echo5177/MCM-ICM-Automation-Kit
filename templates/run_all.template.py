@@ -6,6 +6,8 @@ Replace the body with your real modeling pipeline. The contract the Kit expects:
 
   * write reports/key_results.csv      (columns: metric,value  -- numbers the paper cites)
   * write reports/figure_manifest.csv  (columns: figure_id,path,source_script,paper_location)
+  * write reports/experiment_protocol.json with per-run test keys and data cutoffs
+    (MCM_Workflow_Automation_Kit/docs/experiment_protocol.md)
   * regenerate every figure in figures/generated/ and every table in tables/
   * write reports/model_ladder.csv     (columns: req_id,rung,model,metric,value,
                                         higher_is_better,kept,note -- rung 0 is the naive
