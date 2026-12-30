@@ -6,7 +6,9 @@ This file is the **single source of truth** for empirical measurements across re
 
 ## 1. Evidence Base
 
-1. **Automated corpus measurement (`reports/award_corpus_measurements.md`):** **188 Outstanding papers** with usable text layers across **2018–2026** (147 historical papers from 2018–2025 plus **41 rebuilt 2026 O papers** spanning all six tracks A–F).
+See [the replay audit](../../reports/corpus_replay.md) for extraction limits, historical bundles, 2026 scan checks, track denominators and two H comparisons. Use the original scans for visual judgments. Treat the median as a description of this collection, never a requirement.
+
+1. **Automated corpus measurement (`reports/award_corpus_measurements.md`):** **188 files from the Outstanding collection** with usable text layers across **2018–2026** (147 historical PDFs, including bundles from 2018–2025 plus **41 rebuilt 2026 O papers** spanning all six tracks A–F).
 2. **Deep page-by-page qualitative & equation/figure audits:**
    - All **41 rebuilt 2026 O papers** across Track A (6), Track B (6), Track C (19), Track D (3), Track E (3), and Track F (4) — including `.tex` equations, rendered PNG figures, executive letters/memos, and AI Use Reports.
    - Six historical O papers audited page by page (`2500759`, `2501869`, `2503389`, `2300336`, `2300348`, `2305794`) plus 2023 Track A contrast (`2316994`).

@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
-A reusable, one-click-migratable template for producing **contest-grade MCM/ICM (美赛) papers** with a deterministic **20-node quality gate** and an **empirically calibrated methodology Skill** built from **188 Outstanding (O) award papers (2018–2026)**, including a full-text audit of all **41 rebuilt 2026 O papers across Tracks A–F**.
+A reusable, one-click-migratable template for producing **contest-grade MCM/ICM (美赛) papers** with a deterministic **20-node quality gate** and an **empirically calibrated methodology Skill** built from **188 PDF files from the O-award collection (2018–2026)**, including a full-text audit of all **41 rebuilt 2026 O papers across Tracks A–F**.
 
 It is a **template and quality system**, not a one-button paper generator. It raises the floor and encodes contest-tested engineering discipline; it does not replace modeling judgment or a human's final eye.
 
@@ -46,11 +46,12 @@ MCM-ICM-Automation-Kit/
 │   ├── sync_kit.py                     # Sync Kit updates into an existing problem repo safely
 │   ├── build_ai_report.py              # Build Report on Use of AI from reports/ai_use_log.csv
 │   ├── export_ledger_tables.py         # Auto-export booktabs LaTeX tables from ledgers
-│   ├── measure_award_corpus.py         # Measure local O-award PDF corpus (188 papers, A–F)
+│   ├── measure_award_corpus.py         # Audit original and rebuilt samples separately
+│   ├── rehearse_handoff.py             # Two local branches, conflict and offline recovery
 │   ├── install_skill.py                # Sync skill/ into ~/.agents, ~/.claude, ~/.codex
 │   └── install_git_hooks.py            # Install post-commit hook to auto-sync skill/
 ├── skill/                              # mcm-icm-competition-paper Skill (SKILL.md + 10 references)
-├── reports/award_corpus_measurements.md # Live empirical baseline (188 O papers, 2018–2026)
+├── reports/award_corpus_measurements.md # Historical snapshot (188 corpus PDFs, 2018–2026)
 └── tests/                              # 200+ self-contained pytest regression tests
 ```
 
@@ -147,7 +148,7 @@ Summary: 20 node(s) | 0 fail | 0 warn | reports -> reports/workflow/
 10. **`paper_qa`** — LaTeX/PDF compile & page-length checks preferring measured `pages_before_ai_report`.
 11. **`mcm_format_checker`** — COMAP Summary Sheet layout, `hyperref` border suppression (`hidelinks`/`colorlinks=true`/`pdfborder={0 0 0}`), float/caption checks, first model page ($\le 7$), unknown config key detection, and **gate-lowering detection**.
 12. **`requirement_checker`** — verifies every row of `reports/requirements.csv` has `turns_on`, answer, valid section, and existing evidence labels.
-13. **`paper_hygiene_checker`** — calibrated on **188 O papers** (`reports/award_corpus_measurements.md`): team notes/tool traces & empty headings FAIL; Summary–Body claim gaps, program-log phrases, defensive hedges, overlong/dashed titles, thin Summary numbers, dense pages, and landscape pages warn.
+13. **`paper_hygiene_checker`** — calibrated on **188 corpus PDFs** (`reports/award_corpus_measurements.md`): team notes/tool traces & empty headings FAIL; Summary–Body claim gaps, program-log phrases, defensive hedges, overlong/dashed titles, thin Summary numbers, dense pages, and landscape pages warn.
 14. **`submission_checker`** — control number consistency across Summary & every header (including AI report pages), ASCII word-boundary anonymity checks, $\ge 12\text{pt}$ font, AI report placement after References & measured page count, `<control>.pdf` $\le 20\text{ MB}$.
 15. **`ai_use_checker`** — verifies every tool in `reports/ai_use_log.csv` is named in the printed Report on Use of AI.
 16. **`visual_qa_packet`** — renders PDF pages and stitches an all-page `contact_sheet.png` + critical figures.
@@ -158,7 +159,7 @@ Summary: 20 node(s) | 0 fail | 0 warn | reports -> reports/workflow/
 
 ## Methodology Skill (`skill/` — 10 Single-Responsibility References)
 
-Empirically calibrated on **188 O papers (2018–2026)** plus full-text audits of all **41 rebuilt 2026 O papers (Tracks A–F)** and post-mortem lessons from our sister CUMCM Kit:
+Empirically calibrated on **188 corpus PDFs (2018–2026)** including full-text audits of all **41 rebuilt 2026 O papers (Tracks A–F)** and post-mortem lessons from our sister CUMCM Kit:
 
 - **`competition_operations.md`** — Live COMAP rules preflight, first-hour human `turns_on`/`expected`, model ladder, 3 lanes, handoff contract, 96-hour clock, freeze & page-cut triage.
 - **`problem_playbook.md`** — Empirical **Track A–F playbooks** (winning mathematical architectures, data triangulation, regime-discovering validation, deliverables, rush traps), 5 sub-problem task matrices, 5-category Assumption Checklist + Over-Idealization Test, 5-Tier Innovation Ladder + Deletion Test.
@@ -166,9 +167,13 @@ Empirically calibrated on **188 O papers (2018–2026)** plus full-text audits o
 - **`modeling_methods.md`** — Coding pitfalls, model-family traps, **L0–L3 parameter & L1–L3 audit-depth ladders**, 18 alignment & generative audits, statistical reporting completeness, quantitative sensitivity vs. error propagation & 4 robustness tracks.
 - **`model_semantic_audit.md`** — Construct disentanglement and 8-item construct/proxy/causal/sign/threshold audit.
 - **`figure_standards.md`** & **`chart_types.md`** — 7-role composition, conceptual diagram visual hierarchy ($L^*$ contrast, dual-channel, embedded micro-plots, 40%-zoom test), teammate flowchart import, US Letter vector defaults (`figure_style.template.py`), pragmatic AI-graphic disclosure boundary, and 20-row claim-to-chart lookup atlas.
-- **`award_patterns.md`** — Sole empirical SSOT synced to the 188-paper corpus (2018–2025 vs. 2026 shifts + per-track A–F medians).
+- **`award_patterns.md`** — Sole empirical SSOT synced to the 188-file corpus (2018–2025 vs. 2026 shifts + per-track A–F medians).
 - **`paper_standards.md`** — Continuous physical page numbering (no post-ToC reset), tuned floats, answer-first Summary Sheet formula, Recommendations-as-Decisions, zero-drift SSOT discipline, executive letters/memos, and Report on Use of AI standards.
 - **`judge_rubric.md`** — Multi-role review loop (Verifier + Construct Validity + Alignment) aligned 1:1 with the 6 exact `SCORE` keys of `judge_review_gate.py` plus conditional Mechanistic/Derivation Rigor checks.
+
+## Calibration and handoff
+
+See [corpus replay](reports/corpus_replay.md) for denominators, exceptions and local commands. Copy the [handoff sheet](MCM_Workflow_Automation_Kit/docs/team_handoff.md) in a private workspace. Run `python scripts/rehearse_handoff.py` with Git and pdfLaTeX to exercise a conflict and restore in disposable clones.
 
 ## Tests
 
