@@ -116,6 +116,19 @@ Regardless of Track A–F, classify each numbered sub-problem by what mathematic
 
 ---
 
+### Choose the challenge before fitting
+
+Start with the decision that could change. Freeze a simpler alternative, the input snapshot, paired evaluation units, an operational tolerance and the rule for reversing a recommendation. Record rejected rungs and the reason in `reports/model_ladder.csv` under `note`. Twelve sourced designs are in the generated project's `MCM_Workflow_Automation_Kit/docs/robustness.md`. Choose by subtask, even when the contest letter differs.
+
+| When the subtask involves | Minimum paired check | Go further when the result changes action |
+| --- | --- | --- |
+| A/E mechanisms or time dynamics | Check units, a boundary and a refined step. Vary a physical parameter, then remove one mechanism on the same trajectory. | Compare an analytic limit or independent integrator. Locate a threshold only inside a tested bracket. |
+| B/D constrained plans | Tighten the binding resource. Delete a constraint or replace the controller and put the solution back through the original constraints. | Report unmet demand, smallest feasible integer repair and cost under interruption. |
+| C prediction or inverse inference | Freeze the information horizon. Compare with the no-feature baseline on later groups. For inverse problems give two feasible explanations or a uniqueness argument. | Shuffle a proxy within eligible groups, vary inclusion rules and quantify partial identification. |
+| D/F interventions or ranking | Test a simpler competing explanation. Vary weights, then remove one policy mechanism while preserving the inputs. | Check regret across stakeholders and a group excluded from fitting. State who should defer action. |
+
+A useful result can be an unchanged choice, an infeasible plan or a discarded mechanism. Report the observed range and the strongest remaining counterexample. A single successful fit cannot establish a unique explanation.
+
 ## 4. Five-Category Assumption Completeness Checklist
 
 Draft assumptions against five explicit categories so none are redundant boilerplate and none silently delete the core problem:
