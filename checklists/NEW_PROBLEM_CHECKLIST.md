@@ -90,6 +90,7 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
 - [ ] **Cutting pages?** Follow the page-cut triage in
       `skill/references/competition_operations.md`: never cut a result the Summary cites, and
       re-read the Summary against the body after every cut. No smaller fonts or spacing.
+- [ ] **Blind passes.** Start the independent problem reader before drafting. Give the judge, verifier and challenger fresh contexts. Keep evidence, closures and teammate rulings in `reports/workflow/independent_review.json`. See `MCM_Workflow_Automation_Kit/nodes/paper_reviewer/README.md`.
 - [ ] **Honest judge review.** Fill `reports/workflow/judge_review.md` (stub provided) using
       `skill/references/judge_rubric.md`. Set real scores; release needs every category >= 4
       and `RELEASE: APPROVED`. Do not inflate scores to turn the gate green — the gate cannot
@@ -100,7 +101,7 @@ purchased material, nothing shared. They bind the agent's searches as well as yo
 - [ ] `python scripts/build_ai_report.py --project-root .` so the Report on Use of AI is built
       from the log; cite each tool in the text and list it in the references.
 - [ ] Set `release_stage: final` in the config and build the submission PDF.
-- [ ] Judge review on that PDF, with its `PAPER_SHA256` written into
+- [ ] Judge review on that PDF, with its `PAPER_SHA256` and the reviewed JSON’s `EVIDENCE_SHA256` written into
       `reports/workflow/judge_review.md` (the gate prints the current hash). Any rebuild voids it.
 - [ ] `submission_checker` clean: one control number on the Summary Sheet and every page
       header, no names, school or e-mail (PDF properties included), the AI report after the

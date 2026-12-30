@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 
 from .config import WorkflowConfig, resolve_project_path
+from .judge_review_gate import run_judge_review_gate
 from .orchestrator import timestamp_slug
 from .source_checker import calculate_sha256
 from .submission_checker import OFFICIAL_PLACEHOLDERS
@@ -62,10 +63,19 @@ def check_release_readiness(project_root: Path, config: WorkflowConfig) -> list[
         )
     else:
         text = v2_report.read_text(encoding="utf-8", errors="replace")
-        if "- Verdict: NO KNOWN DEFECTS" not in text:
+        verdicts = [line.strip() for line in text.splitlines() if line.strip().startswith("- Verdict:")]
+        if verdicts != ["- Verdict: NO KNOWN DEFECTS"]:
             blockers.append(
                 "v2_gate_report.md verdict is not 'NO KNOWN DEFECTS'. Clear all blocking defects first."
             )
+    if config.independent_review_file:
+        # A green report may predate a rebuild or a newly opened issue.
+        review = run_judge_review_gate(project_root, config)
+        blockers.extend(m.message for m in review.messages if m.level == "fail")
+        if config.submission_pdf:
+            upload = resolve_project_path(project_root, config.submission_pdf)
+            if not upload.is_file() or calculate_sha256(upload) != review.pdf_sha256:
+                blockers.append("Upload PDF differs from the reviewed paper or is missing.")
     return blockers
 
 

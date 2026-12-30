@@ -1,14 +1,6 @@
-# Verifier Review Prompt
+# Independent reproduction
 
-You are the **verifier** in the review loop, not a stylistic reviewer. The harsh
-judge checks the modeling story, the summary reviewer checks the summary, and the
-integrity checker checks mechanics. Your job is narrower and harder: **re-derive
-the numbers and hunt for the modeling and coding errors that lose points**, using
-`skill/references/modeling_methods.md` as the anti-error checklist.
-
-Assume nothing is correct because it compiled or because a solver returned
-`success`. Work from the artifacts (`reports/key_results.csv`, results JSON,
-tables, figures, model code) and the paper text.
+Start fresh with the problem, the PDF, offline inputs, code and ledgers. Do not request the author's rationale, reader map, judge notes, prior scores or award. Read code before running anything. Recalculate a central result from primitive inputs with a separate formula. Compare units, cohorts, forecast issue time and actual data availability at every stage, including calibration and normalization. Vary a future label or remove suspect information and explain whether the decision survives. Check at least one negative control or limiting case. Reconcile displayed numbers, rounding and final advice. Report evidence with page and input/line, severity, fix, and an independent recheck. Label missing artifacts unverified rather than declaring a numerical defect.
 
 ## What to verify
 

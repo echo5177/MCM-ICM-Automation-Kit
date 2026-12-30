@@ -1,0 +1,3 @@
+# Independent challenger
+
+Use the original task and anonymized paper, plus only the raw inputs needed for an alternative calculation. Do not see prior reviews, author discussion, the solution key or awards. State a cheaper alternative, compare on the same observations, metric and information horizon, and give a condition that changes the recommendation. Look for a plausible competing explanation of the main effect. Distinguish an actual contradiction from a suggestion or an uncertainty. For a blocking finding, record severity, physical page, evidence, repair and a specific recheck. A more elaborate alternative is not evidence that the current paper is wrong.

@@ -1,9 +1,8 @@
 """Judge-review round trajectory.
 
-`judge_review_gate` is a single-snapshot floor: it checks whether the *current*
-`judge_review.md` clears the minimum score and says APPROVED. It has no memory,
-so it cannot tell whether a revision actually improved the paper or made it
-worse across review rounds.
+The judge gate checks the current approval against the paper and the evidence.
+This ledger records declared scores and decisions, not a second approval. The
+gate also reads prior serious IDs to prevent accidental deletion on revision.
 
 This module keeps an append-only ledger of judge-review rounds and reports the
 score trajectory the way a real iterate-to-threshold loop does
@@ -14,7 +13,7 @@ below the immediately preceding round -- is surfaced as a `warn`, so a revision
 that quietly lowered quality does not pass unnoticed.
 
 Ledger: ``reports/workflow/judge_review_history.jsonl`` (one JSON object per
-round). A new round is appended only when the parsed scores/release differ from
+round). A new round is appended when scores, decision or evidence bindings differ from
 the last recorded round, so repeated ``check`` runs on an unchanged review do
 not inflate the history.
 """
@@ -27,7 +26,7 @@ import json
 from pathlib import Path
 
 from .config import WorkflowConfig, resolve_project_path
-from .judge_review_gate import parse_review
+from .review_evidence import serious_ids, snapshot
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
 
 
@@ -74,7 +73,9 @@ def load_rounds(project_root: str | Path, config: WorkflowConfig) -> list[dict]:
         if not line:
             continue
         try:
-            rounds.append(json.loads(line))
+            record = json.loads(line)
+            if isinstance(record, dict):
+                rounds.append(record)
         except json.JSONDecodeError:
             # A corrupt line should not crash the observability node.
             continue
@@ -94,12 +95,22 @@ def record_review_round(
     if not review_path.exists():
         return None
 
-    scores, release = parse_review(review_path.read_text(encoding="utf-8", errors="replace"))
+    # Keep ledger reads usable by the gate without a circular import.
+    from .judge_review_gate import parse_paper_sha, parse_review
+
+    text = review_path.read_text(encoding="utf-8", errors="replace")
+    scores, release = parse_review(text)
     if not scores:
         return None
 
     existing = load_rounds(project_root, config)
     fingerprint = _fingerprint(scores, release)
+    bindings = {}
+    if config.independent_review_file:
+        digest, evidence = snapshot(resolve_project_path(project_root, config.independent_review_file))
+        bindings = {"paper_sha256": parse_paper_sha(text), "evidence_sha256": digest,
+                    "serious_ids": sorted(serious_ids(evidence))}
+        fingerprint += f"|{bindings['paper_sha256']}|{digest}"
     if existing and existing[-1].get("fingerprint") == fingerprint:
         return None
 
@@ -112,6 +123,7 @@ def record_review_round(
         "mean": round(mean, 3),
         "min": minimum,
         "fingerprint": fingerprint,
+        **bindings,
     }
 
     ledger = resolve_project_path(project_root, config.judge_history_file)
@@ -159,7 +171,7 @@ def analyze_trajectory(
             "pass",
             f"{len(rounds)} judge-review round(s) recorded. Mean trajectory: "
             f"{trail}. Latest: mean {float(latest.get('mean', 0.0)):.2f}, "
-            f"min {latest.get('min')}, release {latest.get('release')}.",
+            f"min {latest.get('min')}, declared release {latest.get('release')} (see judge gate).",
         )
     )
     return ReviewTrajectoryResult(messages=messages, rounds=rounds)
@@ -176,7 +188,7 @@ def render_trajectory_markdown(result: ReviewTrajectoryResult) -> list[str]:
         "",
     ]
     lines.extend(f"- {m.level.upper()}: {m.message}" for m in result.messages)
-    lines.extend(["", "## Round history", "", "| Round | Mean | Min | Release | Recorded |", "| ---: | ---: | ---: | --- | --- |"])
+    lines.extend(["", "## Round history", "", "| Round | Mean | Min | Declared release | Recorded |", "| ---: | ---: | ---: | --- | --- |"])
     if result.rounds:
         for r in result.rounds:
             lines.append(

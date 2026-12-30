@@ -100,6 +100,11 @@ def scaffold(target: Path, problem_letter: str | None, force: bool, year: int | 
         target / "reports" / "workflow" / "judge_review.md",
     )
 
+    shutil.copy2(
+        TEMPLATE_ROOT / "templates" / "independent_review.template.json",
+        target / "reports" / "workflow" / "independent_review.json",
+    )
+
     # 6b) Requirement table: one row per requirement of the problem statement.
     shutil.copy2(
         TEMPLATE_ROOT / "templates" / "requirements.template.csv",

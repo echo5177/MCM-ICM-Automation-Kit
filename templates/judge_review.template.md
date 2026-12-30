@@ -1,19 +1,9 @@
 # Judge-Style Review — Problem [X] ([short title])
 
-Reviewer perspective: MCM triage + final judge. Apply skill/references/judge_rubric.md
-AFTER the deterministic checks pass and AFTER visually inspecting the rendered pages
-(use the visual_qa_packet output and a page-by-page contact sheet). Run the verifier pass
-first (re-derive the key numbers; apply modeling_methods.md) before scoring modeling/data/
-results. Scores 0-5; release requires every category >= 4 and no critical defect. Overwrite
-this file each review round — the review_trajectory node records the score history.
-
-The Kit's `judge_review_gate` parses the machine-readable lines below. `PAPER_SHA256` binds the
-review to the PDF it judged: at `release_stage: final` a rebuilt PDF voids the approval, in
-`draft` it only warns. It does NOT
-verify that the scores are honest — that is on the reviewer (agent + human). Do not
-inflate scores to make the gate green; the gate is a floor, not a certificate.
+Read MCM_Workflow_Automation_Kit/nodes/paper_reviewer/README.md. Freeze the problem map before showing the paper. Collect four separate passes in independent_review.json. Recheck every serious finding on the current PDF and obtain a teammate ruling for disputes before approving. Keep previous IDs. The gate checks records, not the honesty of the reviewers.
 
 PAPER_SHA256: <sha256 of the paper PDF you reviewed; judge_review_gate_report.md prints it>
+EVIDENCE_SHA256: <sha256 of independent_review.json after the rechecks>
 RELEASE: BLOCKED
 
 SCORE format_presentation: 0

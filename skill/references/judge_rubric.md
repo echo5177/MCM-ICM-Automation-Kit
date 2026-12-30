@@ -6,7 +6,9 @@ Use this rubric **after** deterministic workflow checks pass. Score all **6 exac
 
 ## 1. Multi-Role Review Loop (Run Before Scoring)
 
-Do not score in a single superficial read. Execute three complementary passes before assigning scores:
+Use four isolated contexts. Start the reader with the original question and attachments before a draft exists. Give the judge the problem and PDF, the verifier the evidence for independent arithmetic, and the challenger the data for a simpler comparison. Do not share grades, the author's story or another role's results. The coordinator reconciles only after the four returns. Follow `MCM_Workflow_Automation_Kit/nodes/paper_reviewer/README.md` and preserve `reports/workflow/independent_review.json`. The following are checks within those roles.
+
+**Judges' Commentaries, The UMAP Journal (2017).** In 38(3), p. 292, ask what dam count and locations the recommendation actually selects and under which assumptions. On p. 350, distinguish cooperation from traffic interaction and name the measurable tipping point. In 38(2), p. 150, test whether faster screening preserves safety and reduces waiting variability. On p. 184, ask how missing data and subjective weights change a city metric. Adapt the questions to the current task. These examples do not establish scoring weights.
 
 1. **Verifier pass (`nodes/paper_reviewer/prompt_verifier.md`):** Re-derive headline numbers, sanity-check table identities ($P=V\cdot I$, mass/energy balances, unit prices), and run the `modeling_methods.md` anti-error checklist. Any unresolved **BLOCKING** defect (wrong number, sign/constraint/feasibility bug, data leakage, Summary–Body–Memo numeric drift, or claimed-but-absent analysis) caps `modeling_quality`, `data_evidence`, and `results_interpretation` **below 4**.
 2. **Construct-validity pass (`nodes/paper_reviewer/prompt_construct_validity.md` + `model_semantic_audit.md`):** Verify that every index, weight, proxy, functional form, and threshold actually measures what it claims. Any unresolved **INVALID** construct on which a headline conclusion depends caps `modeling_quality` and `data_evidence` **below 4**.
@@ -78,6 +80,7 @@ These six keys match `MCM_Workflow_Automation_Kit/mcm_workflow_kit/judge_review_
 # Judge-Style Review
 
 PAPER_SHA256: <64-char lowercase hex sha256 of current paper PDF>
+EVIDENCE_SHA256: <64-char lowercase hex sha256 of the reviewed independent_review.json>
 RELEASE: APPROVED
 
 SCORE format_presentation: 4
@@ -116,4 +119,5 @@ Set `RELEASE: APPROVED` only when **all** conditions hold simultaneously:
 - Verifier pass has zero unresolved BLOCKING findings and Construct Validity pass has zero unresolved INVALID core constructs;
 - All 6 `SCORE` categories meet or exceed the configured minimum (`>= 4` by default), with review trajectory non-regressing (`review_trajectory_report.md`);
 - Missing analyses surfaced in earlier rounds were **generated and folded into the paper**, not left as notes;
-- `PAPER_SHA256` matches the exact final submission PDF; remaining assumptions and risks are candidly disclosed.
+- Every serious finding retains its ID, physical page, evidence, remedy and passing recheck on this version. An independent teammate has ruled on every dispute or dismissal with reasons.
+- `EVIDENCE_SHA256` matches the completed four-pass evidence and `PAPER_SHA256` matches the exact final submission PDF, remaining assumptions and risks are candidly disclosed.

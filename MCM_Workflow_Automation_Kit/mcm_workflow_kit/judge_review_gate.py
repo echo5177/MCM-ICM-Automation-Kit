@@ -24,22 +24,30 @@ warns, because drafts are rebuilt constantly and most of them never ship.
 
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import WorkflowConfig, resolve_project_path
+from .pdf_text import pdf_page_count
 from .reporting import CheckMessage, status_from_messages, write_markdown_report
+from .review_evidence import snapshot, validate
+from .review_rounds import load_rounds
+from .source_checker import calculate_sha256 as sha256_file
 
 
-SCORE_RE = re.compile(r"^\s*SCORE\s+([A-Za-z0-9_./ -]+?)\s*[:=]\s*([0-5])\b", re.MULTILINE)
-RELEASE_RE = re.compile(r"^\s*RELEASE\s*[:=]\s*([A-Za-z]+)", re.MULTILINE | re.IGNORECASE)
-PAPER_SHA_RE = re.compile(r"^\s*PAPER_SHA256\s*[:=]\s*([0-9a-fA-F]{64})\b", re.MULTILINE)
+SCORE_RE = re.compile(r"^[ \t]*SCORE[ \t]+([A-Za-z0-9_./ -]+?)[ \t]*[:=][ \t]*([0-5])[ \t]*$", re.M)
+RELEASE_RE = re.compile(r"^[ \t]*RELEASE[ \t]*[:=][ \t]*([A-Za-z]+)[ \t]*$", re.M | re.I)
+PAPER_SHA_RE = re.compile(r"^[ \t]*PAPER_SHA256[ \t]*[:=][ \t]*([0-9a-fA-F]{64})[ \t]*$", re.M)
+
+EVIDENCE_SHA_RE = re.compile(r"^[ \t]*EVIDENCE_SHA256[ \t]*[:=][ \t]*([0-9a-fA-F]{64})[ \t]*$", re.M)
+CATEGORIES = {"format_presentation", "problem_fit", "modeling_quality", "data_evidence",
+              "results_interpretation", "originality_insight"}
 
 TEMPLATE = """# Judge-Style Review
 
 PAPER_SHA256: <sha256 of the reviewed paper PDF>
+EVIDENCE_SHA256: <sha256 of the completed independent_review.json for new projects>
 RELEASE: BLOCKED
 
 SCORE format_presentation: 0
@@ -63,6 +71,7 @@ class JudgeReviewResult:
     pdf_sha256: str = ""
     review_sha256: str = ""
     stage: str = "final"
+    evidence_sha256: str = ""
 
     @property
     def status(self) -> str:
@@ -74,14 +83,6 @@ def parse_review(text: str) -> tuple[dict[str, int], str]:
     release_match = RELEASE_RE.search(text)
     release = release_match.group(1).upper() if release_match else "MISSING"
     return scores, release
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def parse_paper_sha(text: str) -> str:
@@ -109,7 +110,7 @@ def run_judge_review_gate(
     pdf_sha = sha256_file(pdf_path) if pdf_path.is_file() else ""
     stage = "final" if config.is_final else "draft"
 
-    if not review_path.exists():
+    if not review_path.is_file():
         return JudgeReviewResult(
             messages=_draft_softened([
                 CheckMessage(
@@ -147,6 +148,33 @@ def run_judge_review_gate(
             f"and update the binding.",
         ))
 
+    digest = ""
+    if config.independent_review_file:
+        evidence_path = resolve_project_path(root, config.independent_review_file)
+        digest, evidence = snapshot(evidence_path)
+        if not digest:
+            messages.append(CheckMessage("fail", f"Missing or invalid {config.independent_review_file}."))
+        else:
+            if [s.lower() for s in EVIDENCE_SHA_RE.findall(text)] != [digest]:
+                messages.append(CheckMessage("fail", "Bind EVIDENCE_SHA256 to the reviewed evidence file."))
+            prior = {key for row in load_rounds(root, config)
+                     for key in (row.get("serious_ids") if isinstance(row.get("serious_ids"), list) else [])
+                     if isinstance(key, str)}
+            pages = pdf_page_count(pdf_path) if pdf_sha else None
+            if not pages:
+                messages.append(CheckMessage("fail", "Cannot verify physical pages of the reviewed PDF."))
+            messages.extend(CheckMessage("fail", reason)
+                            for reason in validate(evidence, pdf_sha, pages, prior))
+
+        # Never accept extra aliases, shadow decisions or a second stale binding.
+        if set(scores) != CATEGORIES or len(SCORE_RE.findall(text)) != len(CATEGORIES):
+            messages.append(CheckMessage("fail", "Use each of the six named SCORE categories exactly once."))
+        headers = re.findall(r"^[ \t]*(?:SCORE[ \t]+[^:=\n]+|PAPER_SHA256|EVIDENCE_SHA256|RELEASE)[ \t]*[:=]",
+                             text, re.M | re.I)
+        if (len(headers) != len(CATEGORIES) + 3 or len(RELEASE_RE.findall(text)) != 1
+                or len(PAPER_SHA_RE.findall(text)) != 1):
+            messages.append(CheckMessage("fail", "Duplicate, malformed or missing machine-readable header."))
+
     if len(scores) < config.judge_required_categories:
         messages.append(
             CheckMessage(
@@ -183,6 +211,7 @@ def run_judge_review_gate(
         release=release,
         pdf_sha256=pdf_sha,
         review_sha256=review_sha,
+        evidence_sha256=digest,
         stage=stage,
     )
 
@@ -191,7 +220,8 @@ def render_judge_review_markdown(result: JudgeReviewResult) -> list[str]:
     lines = [
         f"- Status: {result.status}",
         f"- Release stage: {result.stage}",
-        f"- Release decision: {result.release}",
+        f"- Declared release decision: {result.release}",
+        f"- Current evidence SHA-256: {result.evidence_sha256 or '(none)'}",
         f"- Current PDF SHA-256: {result.pdf_sha256 or '(no PDF)'}",
         f"- Review bound to: {result.review_sha256 or '(not bound)'}",
         "",

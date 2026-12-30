@@ -151,7 +151,7 @@ Summary: 20 node(s) | 0 fail | 0 warn | reports -> reports/workflow/
 14. **`submission_checker`** — control number consistency across Summary & every header (including AI report pages), ASCII word-boundary anonymity checks, $\ge 12\text{pt}$ font, AI report placement after References & measured page count, `<control>.pdf` $\le 20\text{ MB}$.
 15. **`ai_use_checker`** — verifies every tool in `reports/ai_use_log.csv` is named in the printed Report on Use of AI.
 16. **`visual_qa_packet`** — renders PDF pages and stitches an all-page `contact_sheet.png` + critical figures.
-17. **`judge_review_gate`** — enforces `PAPER_SHA256` match, `RELEASE: APPROVED`, and all 6 rubric categories $\ge 4$ at `release_stage: final`.
+17. **`judge_review_gate`** — requires the [four independent reviews](MCM_Workflow_Automation_Kit/nodes/paper_reviewer/README.md) for new projects, no unresolved serious finding, matching PDF and evidence digests, `RELEASE: APPROVED`, and all 6 rubric categories $\ge 4$ at `release_stage: final`.
 18. **`v1_gate`** — node-status rollup + known-warning classification.
 19. **`v2_gate`** — overall release verdict (`NO KNOWN DEFECTS` vs. `DEFECTS FOUND` in `final`; blocker list in `draft`).
 20. **`review_trajectory`** — tracks judge scores across revision rounds and warns on score regression.
@@ -168,7 +168,7 @@ Empirically calibrated on **188 O papers (2018–2026)** plus full-text audits o
 - **`figure_standards.md`** & **`chart_types.md`** — 7-role composition, conceptual diagram visual hierarchy ($L^*$ contrast, dual-channel, embedded micro-plots, 40%-zoom test), teammate flowchart import, US Letter vector defaults (`figure_style.template.py`), pragmatic AI-graphic disclosure boundary, and 20-row claim-to-chart lookup atlas.
 - **`award_patterns.md`** — Sole empirical SSOT synced to the 188-paper corpus (2018–2025 vs. 2026 shifts + per-track A–F medians).
 - **`paper_standards.md`** — Continuous physical page numbering (no post-ToC reset), tuned floats, answer-first Summary Sheet formula, Recommendations-as-Decisions, zero-drift SSOT discipline, executive letters/memos, and Report on Use of AI standards.
-- **`judge_rubric.md`** — Multi-role review loop (Verifier + Construct Validity + Alignment) aligned 1:1 with the 6 exact `SCORE` keys of `judge_review_gate.py` plus conditional Mechanistic/Derivation Rigor checks.
+- **`judge_rubric.md`** — [Blind review calibration](reports/blind_review_calibration.md) with independent reader, judge, verifier and challenger aligned 1:1 with the 6 exact `SCORE` keys of `judge_review_gate.py` plus conditional Mechanistic/Derivation Rigor checks.
 
 ## Tests
 
