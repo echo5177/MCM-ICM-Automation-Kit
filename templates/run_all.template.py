@@ -10,6 +10,8 @@ Replace the body with your real modeling pipeline. The contract the Kit expects:
   * write reports/model_ladder.csv     (columns: req_id,rung,model,metric,value,
                                         higher_is_better,kept,note -- rung 0 is the naive
                                         baseline; a component stays only if it wins)
+  * include the ablation outcome and reason for keeping or dropping each component
+    in the ladder note. See MCM_Workflow_Automation_Kit/docs/robustness.md.
 
 Keeping every cited number in key_results.csv lets result_checker prove the paper's
 headline numbers actually trace back to computed outputs.

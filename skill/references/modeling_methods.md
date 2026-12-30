@@ -95,10 +95,10 @@ Every statistical claim in prose, tables, or captions must satisfy all four rule
 
 ## 7. Sensitivity, Error Propagation & Four Robustness Tracks
 
-Sensitivity analysis is mandatory and must go far beyond *"we varied $\pm 10\%$ and the model is robust."*
+Use the task table in `problem_playbook.md` and `MCM_Workflow_Automation_Kit/docs/robustness.md` to predeclare the comparison. Hold inputs fixed across the simple baseline, parameter perturbation and component deletion. Store the decision and the reason for rejecting any component in the existing model ladder.
 
 ### Separate Two Distinct Analyses
-- **Parameter sensitivity:** How model outputs respond to structured perturbations of input/policy parameters (e.g., $\pm 5\%, \pm 10\%, \pm 20\%$, Sobol $S_1/S_T$, or continuous 1D/2D sweeps). Report dimensionless **elasticity** $S = (\Delta \text{Out} / \text{Out}) / (\Delta \text{In} / \text{In})$: as a rule of thumb, $|\Delta \text{Out}| < 5\%$ under $\pm 10\%$ perturbation indicates local stability, while $>15\%$ flags a high-leverage parameter demanding closer calibration or active monitoring.
+- **Parameter sensitivity:** How model outputs respond to structured perturbations of input/policy parameters (e.g., $\pm 5\%, \pm 10\%, \pm 20\%$, Sobol $S_1/S_T$, or continuous 1D/2D sweeps). Report dimensionless **elasticity** $S = (\Delta \text{Out} / \text{Out}) / (\Delta \text{In} / \text{In})$: interpret it against the stated operating tolerance. Near zero use differences in physical units. A small shift can still cross a hard limit.
 - **Measurement-error propagation:** How input data noise (sensor error, survey variance, proxy uncertainty) propagates into output confidence intervals via analytical Taylor/Delta-method propagation or Monte Carlo draws.
 
 ### Four Concrete Robustness Tracks (Include $\ge 2$ Appropriate to Your Track)
